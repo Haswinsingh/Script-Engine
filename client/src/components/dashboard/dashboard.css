@@ -1,0 +1,166 @@
+/* SCRIPT ENGINE Studio App Styles */
+
+.studio-app-root {
+  min-height: 100vh;
+  background-color: transparent;
+  color: #f1f5f9;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header Navbar */
+.studio-navbar {
+  height: 64px;
+  background: rgba(10, 14, 26, 0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  flex-shrink: 0;
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.badge-logo-mark {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+.badge-text {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  background: linear-gradient(135deg, #00f2fe 0%, #4facfe 50%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Studio Main Layout */
+.studio-main-content {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  height: calc(100vh - 64px);
+  min-width: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 1024px) {
+  .studio-main-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Screenplay Editor Container */
+.editor-container {
+  padding: 32px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: radial-gradient(circle at 50% 0%, rgba(15, 23, 42, 0.5) 0%, rgba(3, 5, 12, 0.95) 100%);
+}
+
+.screenplay-page {
+  flex: 0 0 auto;
+  width: 8.5in;
+  min-height: 11in;
+  margin-bottom: 40px;
+  background: #090d16;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 48px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  font-family: 'Fira Code', monospace;
+  line-height: 1.7;
+}
+
+.scene-header {
+  font-weight: 600;
+  color: #00f2fe;
+  margin-top: 24px;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.action-text {
+  color: #cbd5e1;
+  margin-bottom: 16px;
+}
+
+.character-name {
+  text-align: center;
+  font-weight: 600;
+  color: #a855f7;
+  margin-top: 20px;
+  text-transform: uppercase;
+}
+
+.dialogue-text {
+  width: 70%;
+  margin: 0 auto 16px auto;
+  color: #e2e8f0;
+}
+
+/* AI Copilot Panel (Right) */
+.copilot-panel {
+  background: #070a14;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.copilot-card {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.copilot-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #00f2fe;
+  margin-bottom: 12px;
+}
+
+.copilot-btn {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(127, 0, 255, 0.15));
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  border-radius: 8px;
+  color: #f1f5f9;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.copilot-btn:hover {
+  background: linear-gradient(135deg, rgba(0, 242, 254, 0.3), rgba(127, 0, 255, 0.3));
+  border-color: #00f2fe;
+  box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+}

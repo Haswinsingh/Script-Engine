@@ -1,0 +1,26 @@
+.brand-watermark {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 520px !important;
+  height: 520px !important;
+  transform: translate(-50%, -50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  user-select: none !important;
+  opacity: 0.75 !important;
+  z-index: 5 !important;
+}
+
+.brand-watermark img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  max-width: none !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  pointer-events: none !important;
+}

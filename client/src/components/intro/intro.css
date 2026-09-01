@@ -1,0 +1,259 @@
+/* SCRIPT ENGINE - Intro & Logo Animation Styles */
+
+.script-engine-intro-root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #03050c;
+  overflow: hidden;
+  user-select: none;
+  transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1), transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+/* Background Atmosphere */
+.intro-bg-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: 
+    radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.8) 0%, rgba(3, 5, 12, 0.98) 70%),
+    radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.05) 0%, transparent 60%);
+  z-index: 1;
+}
+
+.intro-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(2, 3, 7, 0.85) 100%);
+  z-index: 2;
+}
+
+/* Canvas Layers Container */
+.intro-canvas-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+}
+
+.particle-canvas, .logo-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Logo Center Container */
+.intro-logo-wrapper {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Responsive Logo Sizing */
+.responsive-logo-mark {
+  width: 240px;
+  height: auto;
+  max-width: 80vw;
+  filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.25));
+  transition: filter 0.5s ease;
+}
+
+@media (min-width: 1440px) {
+  .responsive-logo-mark {
+    width: 280px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .responsive-logo-mark {
+    width: 200px;
+  }
+}
+
+@media (max-width: 768px) {
+  .responsive-logo-mark {
+    width: 160px;
+  }
+}
+
+@media (max-width: 480px) {
+  .responsive-logo-mark {
+    width: 130px;
+  }
+}
+
+/* Brand Text Styling */
+.intro-brand-title {
+  margin-top: 24px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  color: #f8fafc;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+
+.intro-brand-title.visible {
+  opacity: 0.95;
+  transform: translateY(0);
+}
+
+.brand-text-cyan {
+  color: var(--color-cyan);
+  text-shadow: 0 0 16px rgba(0, 242, 254, 0.6);
+}
+
+.brand-text-purple {
+  color: #a855f7;
+  text-shadow: 0 0 16px rgba(168, 85, 247, 0.6);
+}
+
+/* Stage Indicator & Interactive Control Bar (Top Right) */
+.intro-control-bar {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.control-pill {
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.control-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #f1f5f9;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.control-btn:hover {
+  background: rgba(0, 242, 254, 0.15);
+  border-color: var(--color-cyan);
+  color: var(--color-cyan);
+  box-shadow: 0 0 12px rgba(0, 242, 254, 0.3);
+}
+
+.control-btn.active {
+  background: var(--color-cyan);
+  color: #03050c;
+  border-color: var(--color-cyan);
+  font-weight: 700;
+}
+
+/* Status Indicator Dots */
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #64748b;
+  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.status-dot.loading {
+  background-color: var(--color-cyan);
+  box-shadow: 0 0 10px var(--color-cyan);
+  animation: pulse-dot 1.5s infinite ease-in-out;
+}
+
+.status-dot.ready {
+  background-color: #10b981;
+  box-shadow: 0 0 10px #10b981;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.4); opacity: 0.6; }
+}
+
+/* Stage Progress Bar (Bottom Center) */
+.intro-stage-hud {
+  position: absolute;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-stage-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+.hud-progress-track {
+  width: 220px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  position: relative;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-cyan), var(--color-blue), var(--color-purple));
+  border-radius: 3px;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .script-engine-intro-root {
+    transition: opacity 0.4s linear;
+  }
+  .particle-canvas {
+    opacity: 0.3;
+  }
+}

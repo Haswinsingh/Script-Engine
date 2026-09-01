@@ -1,0 +1,187 @@
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+import { User } from '../models/User.js';
+import { Project } from '../models/Project.js';
+import { Script } from '../models/Script.js';
+import { Scene } from '../models/Scene.js';
+import { Character } from '../models/Character.js';
+import { StoryBeat } from '../models/StoryBeat.js';
+import { Note } from '../models/Note.js';
+import { connectDB, getDBStatus, memoryStore } from '../config/db.js';
+
+export const seedDatabase = async () => {
+  console.log('Seeding initial demo data...');
+
+  const salt = await bcrypt.genSalt(10);
+  const passwordHash = await bcrypt.hash('password123', salt);
+
+  const demoUser = {
+    _id: new mongoose.Types.ObjectId('65c000000000000000000001'),
+    name: 'Alex Rivera',
+    email: 'alex@scriptengine.ai',
+    passwordHash,
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+    preferences: { theme: 'dark', fontSize: 14, autosave: true, notifications: true }
+  };
+
+  const demoProject = {
+    _id: new mongoose.Types.ObjectId('65c000000000000000000002'),
+    userId: demoUser._id,
+    title: 'CHRONO: THE QUANTUM INITIATIVE',
+    logline: 'When a temporal researcher discovers anomalous resonance in the core matrix, she must race across fractured timelines before atmospheric decay erases human civilization.',
+    description: 'High-concept sci-fi feature film exploring quantum ethics and temporal paradoxes.',
+    genre: 'Sci-Fi',
+    format: 'Feature Film',
+    language: 'English',
+    targetDuration: '115 mins',
+    status: 'In Progress',
+    isFavorite: true,
+    isArchived: false,
+    isDeleted: false,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    lastOpenedAt: new Date()
+  };
+
+  const demoScript = {
+    _id: new mongoose.Types.ObjectId('65c000000000000000000003'),
+    projectId: demoProject._id,
+    content: `EXT. QUANTUM RESEARCH LAB - NIGHT (2088)
+
+Rain hammers against the reinforced carbon-glass facade. Pulsing neon blue conduit lines run along the high-tech ceiling. DR. AELIA VANE (30s) stands before the humming singularity core.
+
+AELIA
+If the energy matrix stabilizes at 99.4%, the temporal wave isn't just a simulation... it's a doorway.
+
+KAI (40s), lead engineer, frantically types into holographic keypads suspended in mid-air.
+
+KAI
+The quantum decay rate is cascading! We have less than forty seconds before containment collapses!
+
+INT. CONTAINMENT CHAMBER - CONTINUOUS
+
+A blinding cyan flash ignites from the center ring. Digital particles ignite and swirl around the core... forming the exact signature of the SCRIPT ENGINE matrix.
+
+AELIA
+(smiling faintly)
+Hold your position. History is about to begin.`,
+    version: 4,
+    wordCount: 142,
+    pageCount: 2,
+    updatedAt: new Date()
+  };
+
+  const demoScenes = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000004'),
+      projectId: demoProject._id,
+      sceneNumber: 1,
+      heading: 'EXT. QUANTUM RESEARCH LAB - NIGHT (2088)',
+      location: 'EXTERIOR LAB',
+      time: 'NIGHT',
+      summary: 'Aelia and Kai monitor the opening energy surge of the quantum core during a thunderstorm.',
+      characters: ['AELIA', 'KAI'],
+      order: 1
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000005'),
+      projectId: demoProject._id,
+      sceneNumber: 2,
+      heading: 'INT. CONTAINMENT CHAMBER - CONTINUOUS',
+      location: 'INTERIOR CHAMBER',
+      time: 'CONTINUOUS',
+      summary: 'The singularity ring reaches critical mass as digital cyan particles converge into a temporal gateway.',
+      characters: ['AELIA', 'KAI'],
+      order: 2
+    }
+  ];
+
+  const demoCharacters = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000006'),
+      projectId: demoProject._id,
+      name: 'Dr. Aelia Vane',
+      age: '34',
+      role: 'Protagonist',
+      personality: 'Brilliant, unyielding, driven by relentless pursuit of temporal truth.',
+      motivation: 'Save human history from timeline overwrite.',
+      goal: 'Stabilize the core before atmospheric decay.',
+      conflict: 'Storn between saving her lost brother or preserving the master timeline.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000007'),
+      projectId: demoProject._id,
+      name: 'Kai Vance',
+      age: '42',
+      role: 'Lead Engineer',
+      personality: 'Pragmatic, cautious, fiercely loyal friend.',
+      motivation: 'Ensure the safety of the laboratory team.',
+      goal: 'Maintain containment parameters under pressure.'
+    }
+  ];
+
+  const demoStoryBeats = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000008'),
+      projectId: demoProject._id,
+      act: 'Act I',
+      title: 'The Quantum Singularity Breach',
+      description: 'Aelia initiates trial sequence #94, revealing anomalous energy resonance.',
+      type: 'Inciting Incident',
+      order: 1
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000009'),
+      projectId: demoProject._id,
+      act: 'Act II',
+      title: 'Fractured Timelines',
+      description: 'Corporate enforcers ambush the facility as temporal waves alter physical reality.',
+      type: 'Plot Point 1',
+      order: 2
+    }
+  ];
+
+  const demoNotes = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000010'),
+      projectId: demoProject._id,
+      userId: demoUser._id,
+      title: 'Visual Motif Note',
+      content: 'Maintain high contrast cyan and deep purple lighting in all laboratory scenes to reflect SCRIPT ENGINE branding.',
+      isPinned: true
+    }
+  ];
+
+  if (getDBStatus()) {
+    try {
+      await User.deleteMany({});
+      await Project.deleteMany({});
+      await Script.deleteMany({});
+      await Scene.deleteMany({});
+      await Character.deleteMany({});
+      await StoryBeat.deleteMany({});
+      await Note.deleteMany({});
+
+      await User.create(demoUser);
+      await Project.create(demoProject);
+      await Script.create(demoScript);
+      await Scene.insertMany(demoScenes);
+      await Character.insertMany(demoCharacters);
+      await StoryBeat.insertMany(demoStoryBeats);
+      await Note.insertMany(demoNotes);
+
+      console.log('MongoDB Seeded successfully!');
+    } catch (e) {
+      console.warn('MongoDB Seed warning:', e.message);
+    }
+  } else {
+    memoryStore.users = [demoUser];
+    memoryStore.projects = [demoProject];
+    memoryStore.scripts = [demoScript];
+    memoryStore.scenes = demoScenes;
+    memoryStore.characters = demoCharacters;
+    memoryStore.storyBeats = demoStoryBeats;
+    memoryStore.notes = demoNotes;
+    console.log('In-Memory Store Seeded successfully!');
+  }
+};

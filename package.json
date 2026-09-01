@@ -1,0 +1,16 @@
+{
+  "name": "script-engine-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Script Engine — Cinematic AI Screenplay & Film Production Studio Workspace",
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix server",
+    "build": "npm run build --prefix client",
+    "cleanup": "node cleanOldFiles.js"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
