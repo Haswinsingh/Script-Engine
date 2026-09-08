@@ -24,7 +24,8 @@ const projectSchema = new mongoose.Schema(
       phone: { type: String, default: '' },
       email: { type: String, default: '' }
     },
-    storyboardData: { type: String, default: '' }
+    storyboardData: { type: String, default: '' },
+    beatSheetConfig: { type: mongoose.Schema.Types.Mixed, default: null }
   },
   { timestamps: true }
 );

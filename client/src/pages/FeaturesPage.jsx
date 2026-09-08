@@ -92,7 +92,7 @@ export const FeaturesPage = ({ onReplayIntro }) => {
       {/* Features Page Hero Header */}
       <section className="features-hero-section" style={{ paddingTop: 130, paddingBottom: 60, textAlign: 'center', position: 'relative' }}>
         <div className="hero-vignette" style={{ pointerEvents: 'none' }} />
-        
+
         <div style={{ position: 'relative', zIndex: 10, maxWidth: 900, margin: '0 auto', padding: '0 24px' }}>
           <motion.div
             initial={{ opacity: 0, y: -15 }}

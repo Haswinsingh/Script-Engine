@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
 import { Sidebar } from '../components/common/Sidebar';
 import { ProjectNavPanel } from '../components/editor/ProjectNavPanel';
@@ -12,6 +12,8 @@ import { ListFilter, Sparkles } from 'lucide-react';
 export const EditorPage = ({ onReplayIntro }) => {
   const { projectId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const targetPageParam = searchParams.get('page');
   const { activeProject, scriptContent, setScriptContent, updateTitlePage, saveStatus, scenes, loadProjectData } = useProject();
   const [showSceneTree, setShowSceneTree] = useState(false);
   const [showAIToast, setShowAIToast] = useState(false);
@@ -25,6 +27,24 @@ export const EditorPage = ({ onReplayIntro }) => {
   useEffect(() => {
     if (projectId) loadProjectData(projectId);
   }, [projectId]);
+
+  // Deep-link scrolling when navigated from Beat Sheet with ?page=N
+  useEffect(() => {
+    if (targetPageParam) {
+      const pageNum = parseInt(targetPageParam, 10);
+      if (!isNaN(pageNum) && pageNum > 0) {
+        const timer = setTimeout(() => {
+          const pageEl = document.getElementById(`screenplay-page-${pageNum}`);
+          if (pageEl) {
+            pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            pageEl.classList.add('page-highlight-flash');
+            setTimeout(() => pageEl.classList.remove('page-highlight-flash'), 2500);
+          }
+        }, 400);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [targetPageParam, scriptContent]);
 
   useEffect(() => {
     localStorage.setItem('screenplayEditorMode', editorMode);

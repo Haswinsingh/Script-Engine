@@ -196,6 +196,48 @@ export const ProjectProvider = ({ children }) => {
     }
   };
 
+  const updateStoryBeat = async (id, beatData) => {
+    try {
+      setSaveStatus('Saving...');
+      setStoryBeats((prev) => prev.map((b) => (b._id === id ? { ...b, ...beatData } : b)));
+      const data = await api.put(`/story/${id}`, beatData);
+      if (data?.beat) {
+        setStoryBeats((prev) => prev.map((b) => (b._id === id ? data.beat : b)));
+      }
+      setSaveStatus('Saved');
+      return data?.beat;
+    } catch (err) {
+      console.warn('Update beat error:', err);
+      setSaveStatus('Saved');
+    }
+  };
+
+  const batchUpdateStoryBeats = async (projectId, beatsList) => {
+    try {
+      setSaveStatus('Saving...');
+      const map = new Map(beatsList.map((b) => [b._id || b.id, b]));
+      setStoryBeats((prev) => prev.map((b) => (map.has(b._id) ? { ...b, ...map.get(b._id) } : b)));
+      await api.put(`/story/project/${projectId}/batch`, { beats: beatsList });
+      setSaveStatus('Saved');
+    } catch (err) {
+      console.warn('Batch update beats error:', err);
+      setSaveStatus('Saved');
+    }
+  };
+
+  const updateBeatSheetConfig = async (newConfig) => {
+    if (!activeProject) return;
+    setActiveProject((prev) => (prev ? { ...prev, beatSheetConfig: newConfig } : prev));
+    setSaveStatus('Saving...');
+    try {
+      await api.put(`/projects/${activeProject._id}`, { beatSheetConfig: newConfig });
+      setSaveStatus('Saved');
+    } catch (err) {
+      console.warn('Update beatSheetConfig error:', err);
+      setSaveStatus('Saved');
+    }
+  };
+
   const addNote = async (projectId, noteData) => {
     try {
       setSaveStatus('Saving...');
@@ -257,7 +299,10 @@ export const ProjectProvider = ({ children }) => {
         storyBeats,
         setStoryBeats,
         addStoryBeat,
+        updateStoryBeat,
+        batchUpdateStoryBeats,
         deleteStoryBeat,
+        updateBeatSheetConfig,
         notes,
         setNotes,
         addNote,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { TitlePage } from './TitlePage';
 import { FormatToolsSidebar, TOOLS } from './FormatToolsSidebar';
-import { ZoomIn, ZoomOut, Maximize, Minimize, Download, Sparkles, ChevronDown, Plus, FileText, Info, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize, Minimize, Download, ChevronDown, Plus, FileText, Info, X } from 'lucide-react';
 
 // Helper: Normalize tool types
 const normalizeType = (type) => {
@@ -44,8 +44,8 @@ export const parseTextToBlocks = (rawText) => {
       createBlock('character', 'TOBI'),
       createBlock('dialogue', 'Scene, action, character, and dialogue are the four main elements to get you started. Arc will usually select the one that is right at the moment.'),
       createBlock('character', 'VICTORIA'),
-      createBlock('dialogue', 'Otherwise you can click the purple icon to the left of a paragraph to change the element manually.'),
-      createBlock('action', 'Victoria points to the element menu.'),
+      createBlock('dialogue', 'You can use the Format Tools on the right to change the element formatting at any time.'),
+      createBlock('action', 'Victoria points to the format tools sidebar.'),
       createBlock('character', 'TOBI')
     ];
   }
@@ -177,14 +177,6 @@ const HINTS = {
   dual: { title: 'Dual Dialogue', desc: 'Side-by-side simultaneous character speech.', color: '#2ED8FD' }
 };
 
-const ELEMENT_OPTIONS = [
-  { id: 'scene', title: 'Scene Heading', color: '#6A31DE' },
-  { id: 'action', title: 'Action', color: '#FFFFFF' },
-  { id: 'character', title: 'Character', color: '#2ED8FD' },
-  { id: 'dialogue', title: 'Dialogue', color: '#329EF2' },
-  { id: 'parenthetical', title: 'Parenthetical', color: '#94A3B8' },
-  { id: 'transition', title: 'Transition', color: '#A855F7' }
-];
 
 const beginnerColors = {
   sceneHeading: '#6A31DE',
@@ -214,7 +206,6 @@ export const ScreenplayEditor = ({
 }) => {
   const [blocks, setBlocks] = useState(() => parseTextToBlocks(content));
   const [activeBlockId, setActiveBlockId] = useState(null);
-  const [openMenuBlockId, setOpenMenuBlockId] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(1.0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -243,6 +234,8 @@ export const ScreenplayEditor = ({
 
   const editorContainerRef = useRef(null);
   const scrollAreaRef = useRef(null);
+  const pagesContainerRef = useRef(null);
+  const [unscaledHeight, setUnscaledHeight] = useState(0);
   const lastTypingTimeRef = useRef(Date.now());
   const inputRefs = useRef({});
   const isInternalUpdate = useRef(false);
@@ -251,6 +244,22 @@ export const ScreenplayEditor = ({
   const historyRef = useRef([]);
   const historyIndexRef = useRef(-1);
   const lastHistoryPushTime = useRef(0);
+
+  // Measure true unscaled pixel height of screenplay pages container
+  useEffect(() => {
+    if (!pagesContainerRef.current) return;
+    const updateHeight = () => {
+      if (pagesContainerRef.current) {
+        setUnscaledHeight(pagesContainerRef.current.offsetHeight);
+      }
+    };
+    updateHeight();
+    const ro = new ResizeObserver(() => {
+      updateHeight();
+    });
+    ro.observe(pagesContainerRef.current);
+    return () => ro.disconnect();
+  }, [blocks, titlePage]);
 
   // Keep blocks updated if external content prop changes
   useEffect(() => {
@@ -345,12 +354,40 @@ export const ScreenplayEditor = ({
     }
   }, [onChange]);
 
+  // Keyboard scrolling navigation for editor canvas
+  const handleEditorScrollKeyDown = useCallback((e) => {
+    const isEditing = e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT');
+    if (isEditing) {
+      if (e.key === 'PageDown' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        scrollAreaRef.current?.scrollBy({ top: 800, behavior: 'smooth' });
+      } else if (e.key === 'PageUp' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        scrollAreaRef.current?.scrollBy({ top: -800, behavior: 'smooth' });
+      }
+      return;
+    }
+    if (e.key === 'PageDown') {
+      e.preventDefault();
+      scrollAreaRef.current?.scrollBy({ top: 800, behavior: 'smooth' });
+    } else if (e.key === 'PageUp') {
+      e.preventDefault();
+      scrollAreaRef.current?.scrollBy({ top: -800, behavior: 'smooth' });
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      scrollAreaRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      scrollAreaRef.current?.scrollTo({ top: scrollAreaRef.current.scrollHeight, behavior: 'smooth' });
+    }
+  }, []);
+
   // Paginate blocks into multi-page array
   const paginatedPages = useMemo(() => {
     const pages = [];
     let currentPage = [];
     let currentWeight = 0;
-    const MAX_PAGE_WEIGHT = 55; // Standard screenplay lines per page
+    const MAX_PAGE_WEIGHT = 54; // Standard 54 screenplay lines per 11-inch page
 
     blocks.forEach((block) => {
       if (block.isPageBreak) {
@@ -361,8 +398,20 @@ export const ScreenplayEditor = ({
         }
       }
 
-      const textLines = Math.max(1, Math.ceil((block.text || '').length / 60));
-      const blockWeight = textLines + (block.type === 'scene' ? 2 : block.type === 'character' ? 2 : 1);
+      // Accurately count wrapped lines and hard newlines
+      const rawText = block.text || '';
+      const explicitLines = rawText.split('\n').reduce((acc, line) => {
+        return acc + Math.max(1, Math.ceil(line.length / 60));
+      }, 0);
+      const textLines = Math.max(1, explicitLines);
+
+      let spacingWeight = 1;
+      if (block.type === 'scene') spacingWeight = 2;
+      else if (block.type === 'character') spacingWeight = 1;
+      else if (block.type === 'transition') spacingWeight = 2;
+      else if (block.type === 'parenthetical') spacingWeight = 0;
+
+      const blockWeight = textLines + spacingWeight;
 
       if (currentWeight + blockWeight > MAX_PAGE_WEIGHT && currentPage.length > 0) {
         pages.push(currentPage);
@@ -783,19 +832,41 @@ export const ScreenplayEditor = ({
           )}
 
           {/* Large Screenplay Editor Surface (THE ONLY SCROLL CONTAINER) */}
-          <div className="screenplay-editor-wrapper" ref={scrollAreaRef} style={{ width: '100%' }}>
-            <div
-              className="screenplay-pages-container"
-              style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'top center', position: 'relative' }}
-            >
-              {/* Page 1: Title Page */}
-            {hasTitlePage && (
-              <TitlePage
-                titlePage={titlePage}
-                onChange={onTitlePageChange}
-                isPageActive={false}
-              />
-            )}
+          <div
+            className="screenplay-editor-wrapper"
+            ref={scrollAreaRef}
+            onKeyDown={handleEditorScrollKeyDown}
+            tabIndex={0}
+          >
+            <div className="screenplay-canvas-centering-area">
+              <div
+                className="screenplay-zoom-scaler"
+                style={{
+                  width: `${8.5 * zoomLevel}in`,
+                  height: unscaledHeight ? `${unscaledHeight * zoomLevel}px` : 'auto',
+                  transition: 'width 150ms ease, height 150ms ease'
+                }}
+              >
+                <div
+                  ref={pagesContainerRef}
+                  className="screenplay-pages-container"
+                  style={{
+                    width: '8.5in',
+                    transform: `scale(${zoomLevel})`,
+                    transformOrigin: 'top left',
+                    position: 'relative'
+                  }}
+                >
+                  {/* Page 1: Title Page (Direct child aligned with all script pages) */}
+                  {hasTitlePage && (
+                    <TitlePage
+                      id="screenplay-page-1"
+                      pageNumber={1}
+                      titlePage={titlePage}
+                      onChange={onTitlePageChange}
+                      isPageActive={activePageIndex === -1}
+                    />
+                  )}
 
             {/* Screenplay Multi-Page Cards */}
             {(() => {
@@ -820,8 +891,10 @@ export const ScreenplayEditor = ({
                 return (
                   <div
                     key={pageIdx}
-                  className={`screenplay-paper-page ${isPageActive ? 'active-page' : ''}`}
-                >
+                    id={`screenplay-page-${pageNumber}`}
+                    data-page-number={pageNumber}
+                    className={`screenplay-paper-page ${isPageActive ? 'active-page' : ''}`}
+                  >
                   {/* Page Watermark Header */}
                   <div className="page-header-watermark">
                     <span>PAGE {pageNumber}</span>
@@ -896,42 +969,6 @@ export const ScreenplayEditor = ({
                           className={`screenplay-block-item block-${block.type} ${isFocused ? 'focused' : ''}`}
                           onClick={() => setActiveBlockId(block.id)}
                         >
-                          {/* Left-Side Purple Element Selector Control */}
-                          <div className="block-element-menu-wrapper">
-                            <button
-                              type="button"
-                              className="element-menu-btn"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenMenuBlockId(openMenuBlockId === block.id ? null : block.id);
-                              }}
-                              title={`Change Element (${block.type.toUpperCase()})`}
-                            >
-                              <Sparkles size={12} color="#A855F7" />
-                            </button>
-
-                            {openMenuBlockId === block.id && (
-                              <div className="element-menu-dropdown">
-                                <div className="menu-header">Screenplay Element</div>
-                                {ELEMENT_OPTIONS.map((opt) => (
-                                  <button
-                                    key={opt.id}
-                                    type="button"
-                                    className={`menu-option ${block.type === opt.id ? 'active' : ''}`}
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleSelectTool(opt.id);
-                                      setOpenMenuBlockId(null);
-                                    }}
-                                  >
-                                    <span className="option-dot" style={{ background: opt.color }} />
-                                    <span>{opt.title}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-
                           {(() => {
                             const isAutoGrowBlock = block.type === 'action' || block.type === 'text';
 
@@ -955,7 +992,6 @@ export const ScreenplayEditor = ({
                                   onKeyDown={(e) => handleKeyDown(e, globalIndex)}
                                   onFocus={() => {
                                     setActiveBlockId(block.id);
-                                    setOpenMenuBlockId(null);
                                   }}
                                   placeholder={block.type === 'text' ? 'Write text here...' : 'Write action here...'}
                                   rows={1}
@@ -991,7 +1027,6 @@ export const ScreenplayEditor = ({
                                 onKeyDown={(e) => handleKeyDown(e, globalIndex)}
                                 onFocus={() => {
                                   setActiveBlockId(block.id);
-                                  setOpenMenuBlockId(null);
                                 }}
                                 placeholder={
                                   block.type === 'scene'
@@ -1079,6 +1114,8 @@ export const ScreenplayEditor = ({
               </button>
               <div className="new-page-divider-line" />
             </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -27,6 +27,9 @@
   --font-sans: 'Inter', -apple-system, sans-serif;
   --font-heading: 'Outfit', 'Space Grotesk', sans-serif;
   --font-mono: 'Fira Code', monospace;
+
+  /* Layout dimensions */
+  --navbar-height: 72px;
 }
 
 * {
@@ -293,7 +296,7 @@ body,
 
 /* Navbar */
 .studio-navbar {
-  height: 72px;
+  height: var(--navbar-height, 72px);
   padding: 0 36px;
   background: rgba(4, 6, 12, 0.75);
   backdrop-filter: blur(20px);
@@ -305,6 +308,7 @@ body,
   top: 0;
   z-index: 100;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .nav-links-center {
@@ -891,13 +895,26 @@ body,
 
 /* Workspace Dashboard */
 .studio-app-root {
-  flex: 1 1 auto;
-  min-height: 100vh;
-  min-width: 0;
   width: 100%;
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
+  min-width: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
   background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.studio-app-root > div {
+  min-height: 0;
+  box-sizing: border-box;
 }
 
 .dashboard {
@@ -1234,17 +1251,7 @@ body,
   border-radius: 10px;
 }
 
-/* Screenplay Paper */
-.screenplay-paper-page {
-  width: 100%;
-  max-width: 840px;
-  min-height: 980px;
-  background: #090D18;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  padding: 56px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
-}
+/* Screenplay Paper (Standardized at line 1885) */
 
 /* Screenplay Editor Toolbar & Paper Page */
 .editor-format-toolbar {
@@ -1274,14 +1281,7 @@ body,
   font-weight: 700;
 }
 
-.screenplay-editor-wrapper {
-  flex: 1;
-  overflow-y: auto;
-  padding: 36px 20px;
-  display: flex;
-  justify-content: center;
-  background: radial-gradient(circle at 50% 0%, rgba(15, 23, 42, 0.5) 0%, rgba(3, 5, 12, 0.95) 100%);
-}
+/* Screenplay Editor Wrapper (Standardized at line 1836) */
 
 .screenplay-textarea {
   width: 100%;
@@ -1548,25 +1548,19 @@ body,
 }
 
 /* Screenplay Workspace Redesign System */
-.studio-app-root {
-  width: 100%;
-  min-height: 100vh;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  background: transparent;
-}
-
 .studio-workspace-container {
   display: flex;
   flex: 1;
   width: 100%;
-  height: calc(100vh - 64px);
+  height: calc(100vh - var(--navbar-height, 72px));
+  height: calc(100dvh - var(--navbar-height, 72px));
+  max-height: calc(100vh - var(--navbar-height, 72px));
+  max-height: calc(100dvh - var(--navbar-height, 72px));
   min-width: 0;
   min-height: 0;
   overflow: hidden !important;
   position: relative;
+  box-sizing: border-box;
 }
 
 .screenplay-workspace-root {
@@ -1829,25 +1823,15 @@ body,
   min-height: 0;
   overflow-y: auto !important;
   overflow-x: auto !important;
-  padding: 40px 24px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
   background: radial-gradient(circle at 50% 10%, rgba(15, 25, 45, 0.6) 0%, rgba(5, 7, 15, 0.98) 100%);
   scrollbar-width: auto;
   scrollbar-color: rgba(0, 229, 255, 0.25) transparent;
-}
-
-/* Custom Cinema Scrollbar for Center Screenplay Area */
-.screenplay-pages-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+  outline: none;
 }
 
 .screenplay-editor-wrapper::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 .screenplay-editor-wrapper::-webkit-scrollbar-track {
@@ -1863,45 +1847,94 @@ body,
   background: rgba(0, 229, 255, 0.5);
 }
 
+/* Horizontal Centering Area for Screenplay Document */
+.screenplay-canvas-centering-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 100%;
+  width: max-content;
+  margin: 0 auto;
+  padding: 36px 48px 120px 48px;
+  box-sizing: border-box;
+}
+
+/* Scaler container that accurately reflects the scaled dimensions in the layout box */
+.screenplay-zoom-scaler {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* Screenplay Paper Stack Container (Fixed 8.5in width, scaled from top-left) */
 .screenplay-pages-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 100%;
-  padding-bottom: 40px;
+  width: 8.5in;
+  flex-shrink: 0;
+  padding-bottom: 20px;
 }
 
+/* Standard Screenplay Page (US Letter: 8.5in x 11in) */
 .screenplay-paper-page {
-  width: 100%;
-  max-width: 8.5in;
+  width: 8.5in;
+  max-width: 100%;
   min-height: 11in;
-  background: var(--paper-bg, #070B14);
-  border: 1px solid var(--paper-border, rgba(0, 229, 255, 0.15));
-  border-radius: 14px;
-  padding: 1in 1in 1in 1.5in;
+  height: 11in;
+  background: var(--paper-bg, #FFFFFF);
+  color: var(--paper-text, #000000);
+  border: 1px solid var(--paper-border, #E2E8F0);
+  border-radius: 4px;
+  padding: 0.85in 1in 0.85in 1.25in;
   box-sizing: border-box;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 229, 255, 0.05);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45), 0 1px 4px rgba(0, 0, 0, 0.2);
   transition: border-color 220ms ease, box-shadow 220ms ease, background 220ms ease;
   position: relative;
-  margin-bottom: 36px;
+  margin: 0 auto 40px auto;
   page-break-inside: avoid;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .screenplay-paper-page.active-page {
-  border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.85), 0 0 35px rgba(0, 229, 255, 0.08);
+  border-color: rgba(0, 229, 255, 0.4);
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 229, 255, 0.1);
+}
+
+@keyframes pagePulseHighlight {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 229, 255, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 35px 6px rgba(0, 229, 255, 0.6);
+  }
+  100% {
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+  }
+}
+
+.screenplay-paper-page.page-highlight-flash {
+  animation: pagePulseHighlight 2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Screenplay Title Page Styling */
 .screenplay-paper-page.title-page-paper {
-  background: #FFFFFF;
-  color: #111827;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(255, 255, 255, 0.1);
+  background: var(--paper-bg, #FFFFFF);
+  color: var(--paper-text, #111827);
+  border: 1px solid var(--paper-border, #E2E8F0);
+  padding: 0.85in 1in 0.85in 1.25in;
   display: flex;
   flex-direction: column;
-  min-height: 1056px;
+  min-height: 11in;
+  height: 11in;
   box-sizing: border-box;
+  margin: 0 auto 40px auto;
+  overflow: hidden;
 }
 
 .title-page-paper .page-header-watermark {
@@ -1914,7 +1947,7 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 160px 40px 60px 40px;
+  padding: 80px 20px 40px 20px;
   font-family: 'Courier Prime', 'Courier New', Courier, monospace;
 }
 
@@ -1959,7 +1992,7 @@ body,
   border: 1px solid transparent;
   border-radius: 4px;
   font-family: 'Courier Prime', 'Courier New', Courier, monospace;
-  color: #111827;
+  color: var(--paper-text, #111827);
   outline: none;
   resize: none;
   padding: 4px 8px;
@@ -2568,8 +2601,14 @@ body,
 
 /* Script Page Project Navigation Panel (Column 2) */
 .project-nav-panel {
+  position: sticky;
+  top: var(--navbar-height, 72px);
+  height: calc(100vh - var(--navbar-height, 72px));
+  height: calc(100dvh - var(--navbar-height, 72px));
+  max-height: calc(100vh - var(--navbar-height, 72px));
+  max-height: calc(100dvh - var(--navbar-height, 72px));
   flex-shrink: 0;
-  height: 100%;
+  box-sizing: border-box;
   background: rgba(7, 12, 24, 0.85);
   backdrop-filter: blur(16px) saturate(180%);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
@@ -2601,6 +2640,7 @@ body,
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   background: rgba(7, 12, 24, 0.95);
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .project-nav-panel.collapsed .project-nav-header {
@@ -2649,11 +2689,13 @@ body,
 
 .project-nav-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 12px 10px;
   scrollbar-width: thin;
   scrollbar-color: rgba(0, 229, 255, 0.2) transparent;
+  box-sizing: border-box;
 }
 
 .project-nav-section {
@@ -4377,91 +4419,7 @@ body,
   background: rgba(255, 255, 255, 0.02);
 }
 
-.block-element-menu-wrapper {
-  position: absolute;
-  left: -44px;
-  top: 4px;
-  z-index: 50;
-  opacity: 0.25;
-  transition: opacity 0.2s ease;
-}
 
-.screenplay-block-item:hover .block-element-menu-wrapper,
-.screenplay-block-item.focused .block-element-menu-wrapper {
-  opacity: 1;
-}
-
-.element-menu-btn {
-  background: rgba(168, 85, 247, 0.15);
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  border-radius: 6px;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.element-menu-btn:hover {
-  background: rgba(168, 85, 247, 0.35);
-  border-color: #a855f7;
-  transform: scale(1.1);
-}
-
-.element-menu-dropdown {
-  position: absolute;
-  top: 28px;
-  left: 0;
-  width: 165px;
-  background: rgba(10, 14, 26, 0.95);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(168, 85, 247, 0.35);
-  border-radius: 8px;
-  padding: 6px 0;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
-  z-index: 100;
-}
-
-.element-menu-dropdown .menu-header {
-  padding: 4px 12px;
-  font-size: 0.68rem;
-  font-weight: 700;
-  color: #94A3B8;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  margin-bottom: 4px;
-}
-
-.element-menu-dropdown .menu-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 12px;
-  background: transparent;
-  border: none;
-  color: #F8FAFC;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.15s ease;
-}
-
-.element-menu-dropdown .menu-option:hover,
-.element-menu-dropdown .menu-option.active {
-  background: rgba(168, 85, 247, 0.2);
-  color: #00E5FF;
-}
-
-.element-menu-dropdown .option-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
 
 .screenplay-block-textarea {
   width: 100%;
@@ -4575,9 +4533,22 @@ body,
 .editor-mode-professional .screenplay-paper-page {
   --paper-bg: #FFFFFF;
   --paper-border: #E2E8F0;
+  --paper-text: #000000;
 }
-.editor-mode-professional .screenplay-block-textarea {
+.editor-mode-professional .screenplay-block-textarea,
+.editor-mode-professional .title-page-input,
+.editor-mode-professional .title-page-textarea {
   color: #000000 !important;
+}
+
+.editor-mode-beginner .screenplay-paper-page {
+  --paper-bg: #070B14;
+  --paper-border: rgba(0, 229, 255, 0.18);
+  --paper-text: #F8FAFC;
+}
+.editor-mode-beginner .title-page-input,
+.editor-mode-beginner .title-page-textarea {
+  color: #F8FAFC !important;
 }
 
 @media print {
@@ -4637,7 +4608,6 @@ body,
   .new-page-control-wrapper,
   .script-engine-background-watermark,
   .format-tools-sidebar,
-  .element-menu-btn,
   .empty-page-placeholder {
     display: none !important;
   }
@@ -4784,19 +4754,34 @@ body,
 .studio-app-root {
   width: 100%;
   max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  position: relative;
+  background: transparent;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .studio-workspace-container {
   display: flex;
   flex: 1;
   width: 100%;
+  height: calc(100vh - var(--navbar-height, 72px));
+  height: calc(100dvh - var(--navbar-height, 72px));
+  max-height: calc(100vh - var(--navbar-height, 72px));
+  max-height: calc(100dvh - var(--navbar-height, 72px));
   min-width: 0;
+  min-height: 0;
   max-width: 100%;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .dashboard-main-pane {

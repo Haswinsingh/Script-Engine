@@ -14,7 +14,7 @@ export const AIPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         <Sidebar />
         <ProjectNavPanel />
         <main className="dashboard-main-pane">

@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const TitlePage = ({ titlePage, onChange, isPageActive }) => {
+export const TitlePage = ({ titlePage, onChange, isPageActive, id, pageNumber = 1 }) => {
   const data = {
     title: titlePage?.title ?? '',
     writtenBy: titlePage?.writtenBy ?? 'written by',
@@ -19,10 +19,14 @@ export const TitlePage = ({ titlePage, onChange, isPageActive }) => {
   };
 
   return (
-    <div className={`screenplay-paper-page title-page-paper ${isPageActive ? 'active-page' : ''}`}>
+    <div
+      id={id || `screenplay-page-${pageNumber}`}
+      data-page-number={pageNumber}
+      className={`screenplay-paper-page title-page-paper ${isPageActive ? 'active-page' : ''}`}
+    >
       {/* Page Header Watermark */}
       <div className="page-header-watermark">
-        <span>PAGE 1</span>
+        <span>PAGE {pageNumber}</span>
         <span>TITLE PAGE</span>
       </div>
 
