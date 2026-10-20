@@ -18,7 +18,8 @@ import {
   X,
   CheckCircle2,
   Clock,
-  ArrowLeft
+  ArrowLeft,
+  MoreHorizontal
 } from 'lucide-react';
 
 import { BrainstormPanel } from '../components/beatsheet/BrainstormPanel';
@@ -96,6 +97,23 @@ export const BeatSheetPage = () => {
   const [structureModalOpen, setStructureModalOpen] = useState(false);
   const [sequenceModalOpen, setSequenceModalOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const overflowMenuRef = useRef(null);
+
+  // Close overflow actions menu on click outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (overflowMenuRef.current && !overflowMenuRef.current.contains(e.target)) {
+        setOverflowOpen(false);
+      }
+    };
+    if (overflowOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [overflowOpen]);
 
   // Context menu state
   const [contextMenu, setContextMenu] = useState({
@@ -486,37 +504,42 @@ export const BeatSheetPage = () => {
 
         {/* Professional Beat Sheet Main Surface */}
         <main className="beat-sheet-root">
-          {/* Header Action Bar */}
+          {/* Header Action Bar - 3 Dedicated Logical Groups */}
           <header className="beat-sheet-header-pane">
-            <div className="beat-header-left">
+            {/* 1. Left Group: Navigation & Document Identity */}
+            <div className="beat-toolbar-section beat-toolbar-left">
               <button
                 className="beat-header-back-btn"
                 onClick={() => navigate(`/projects/${projectId}/editor`)}
                 title="Back to Script Editor"
               >
-                <ArrowLeft size={14} />
-                <span>Script Editor</span>
+                <ArrowLeft size={14} className="back-btn-icon" />
+                <span className="back-btn-text">Script Editor</span>
               </button>
 
               <div className="beat-header-divider" />
 
-              <div className="beat-header-titles">
+              {/* Title & Metadata Container */}
+              <div className="beat-identity-container">
                 <div className="beat-title-row">
                   <span className="beat-project-eyebrow" title={projectTitle}>{projectTitle}</span>
                   <span className="beat-title-separator">•</span>
                   <h1 className="beat-page-heading">Beat Sheet</h1>
                 </div>
                 <div className="beat-header-status-row">
-                  <span className="beat-status-badge total">
-                    {storyBeats.length} {storyBeats.length === 1 ? 'Beat' : 'Beats'}
+                  <span className="beat-status-badge total" title={`${storyBeats.length} total beats`}>
+                    <span className="badge-count">{storyBeats.length}</span>
+                    <span className="badge-label">{storyBeats.length === 1 ? 'Beat' : 'Beats'}</span>
                   </span>
-                  <span className="beat-status-badge timeline">
+                  <span className="beat-status-badge timeline" title={`${timelineBeats.length} on timeline`}>
                     <span className="status-dot cyan" />
-                    {timelineBeats.length} on timeline
+                    <span className="badge-count">{timelineBeats.length}</span>
+                    <span className="badge-label">timeline</span>
                   </span>
-                  <span className="beat-status-badge brainstorm">
+                  <span className="beat-status-badge brainstorm" title={`${brainstormBeats.length} unassigned`}>
                     <span className="status-dot amber" />
-                    {brainstormBeats.length} unassigned
+                    <span className="badge-count">{brainstormBeats.length}</span>
+                    <span className="badge-label">unassigned</span>
                   </span>
                 </div>
               </div>
@@ -544,23 +567,23 @@ export const BeatSheetPage = () => {
               </div>
 
               {/* Save Status Indicator */}
-              <div className={`beat-save-status-pill ${saveStatus === 'Saving...' ? 'saving' : 'saved'}`}>
+              <div className={`beat-save-status-pill ${saveStatus === 'Saving...' ? 'saving' : 'saved'}`} title={saveStatus}>
                 {saveStatus === 'Saving...' ? (
                   <>
                     <Clock size={12} className="spin" />
-                    <span>Saving...</span>
+                    <span className="save-status-text">Saving...</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 size={12} />
-                    <span>Saved</span>
+                    <span className="save-status-text">Saved</span>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Header Right Actions */}
-            <div className="beat-header-right">
+            {/* 2. Center Group: Search & Navigation */}
+            <div className="beat-toolbar-section beat-toolbar-center">
               {/* Quick Search */}
               <div className="beat-search-bar">
                 <Search size={13} className="search-icon" />
@@ -620,45 +643,112 @@ export const BeatSheetPage = () => {
                   <ZoomIn size={13} />
                 </button>
               </div>
+            </div>
 
-              <div className="beat-header-divider" />
+            {/* 3. Right Group: Actions & CTA */}
+            <div className="beat-toolbar-section beat-toolbar-right">
+              {/* Full Desktop Action Buttons */}
+              <div className="beat-actions-desktop">
+                <button
+                  className="beat-header-action-btn"
+                  onClick={() => setActModalOpen(true)}
+                  title="Configure Acts & Page Ranges"
+                >
+                  <Layers size={13} color="#00D9FF" />
+                  <span className="action-btn-label">Manage Acts</span>
+                </button>
 
-              {/* Acts & Structure Modal Triggers */}
-              <button
-                className="beat-header-action-btn"
-                onClick={() => setActModalOpen(true)}
-                title="Configure Acts & Page Ranges"
-              >
-                <Layers size={13} color="#00D9FF" />
-                <span>Manage Acts</span>
-              </button>
+                <button
+                  className="beat-header-action-btn"
+                  onClick={() => setSequenceModalOpen(true)}
+                  title="Subdivide Acts into Sequences"
+                >
+                  <Sliders size={13} color="#8257FF" />
+                  <span className="action-btn-label">Sequences</span>
+                </button>
 
-              <button
-                className="beat-header-action-btn"
-                onClick={() => setSequenceModalOpen(true)}
-                title="Subdivide Acts into Sequences"
-              >
-                <Sliders size={13} color="#8257FF" />
-                <span>Sequences</span>
-              </button>
+                <button
+                  className="beat-header-action-btn"
+                  onClick={() => setStructureModalOpen(true)}
+                  title="Story Structure Pins & Milestones"
+                >
+                  <Flag size={13} color="#F59E0B" />
+                  <span className="action-btn-label">Pins</span>
+                </button>
 
-              <button
-                className="beat-header-action-btn"
-                onClick={() => setStructureModalOpen(true)}
-                title="Story Structure Pins & Milestones"
-              >
-                <Flag size={13} color="#F59E0B" />
-                <span>Pins</span>
-              </button>
+                <button
+                  className="beat-header-action-btn icon-only"
+                  onClick={() => setOnboardingOpen(true)}
+                  title="Screenplay Beat Sheet Guide"
+                >
+                  <HelpCircle size={14} />
+                </button>
+              </div>
 
-              {/* Help & Guide Onboarding */}
-              <button
-                className="beat-header-action-btn icon-only"
-                onClick={() => setOnboardingOpen(true)}
-                title="Screenplay Beat Sheet Guide"
-              >
-                <HelpCircle size={14} />
-              </button>
+              {/* Responsive Overflow Actions Menu for Narrower Widths */}
+              <div className="beat-actions-overflow-wrapper" ref={overflowMenuRef}>
+                <button
+                  type="button"
+                  className={`beat-header-action-btn icon-only beat-overflow-trigger ${overflowOpen ? 'active' : ''}`}
+                  onClick={() => setOverflowOpen(!overflowOpen)}
+                  title="More actions"
+                  aria-expanded={overflowOpen}
+                  aria-haspopup="true"
+                >
+                  <MoreHorizontal size={14} />
+                </button>
+
+                {overflowOpen && (
+                  <div className="beat-overflow-dropdown-menu" role="menu">
+                    <div className="beat-overflow-menu-header">WORKSPACE ACTIONS</div>
+                    <button
+                      className="beat-overflow-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setActModalOpen(true);
+                        setOverflowOpen(false);
+                      }}
+                    >
+                      <Layers size={14} color="#00D9FF" />
+                      <span>Manage Acts & Pages</span>
+                    </button>
+                    <button
+                      className="beat-overflow-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setSequenceModalOpen(true);
+                        setOverflowOpen(false);
+                      }}
+                    >
+                      <Sliders size={14} color="#8257FF" />
+                      <span>Story Sequences</span>
+                    </button>
+                    <button
+                      className="beat-overflow-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setStructureModalOpen(true);
+                        setOverflowOpen(false);
+                      }}
+                    >
+                      <Flag size={14} color="#F59E0B" />
+                      <span>Structure Pins & Milestones</span>
+                    </button>
+                    <div className="beat-overflow-divider" />
+                    <button
+                      className="beat-overflow-item"
+                      role="menuitem"
+                      onClick={() => {
+                        setOnboardingOpen(true);
+                        setOverflowOpen(false);
+                      }}
+                    >
+                      <HelpCircle size={14} />
+                      <span>Beat Sheet Guide</span>
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {/* Primary + Add Beat CTA */}
               <button
