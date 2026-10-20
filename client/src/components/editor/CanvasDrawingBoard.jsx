@@ -33,19 +33,33 @@ export const CanvasDrawingBoard = forwardRef(({
   const BASE_HEIGHT = BASE_WIDTH / internalRatio;
 
   useEffect(() => {
-    if (containerRef.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      const padding = 48;
-      let w = Math.max(300, rect.width - padding);
-      let h = Math.max(300, rect.height - padding);
-      
-      if (w / internalRatio > h) {
-         w = h * internalRatio;
-      } else {
-         h = w / internalRatio;
+    const updateSize = () => {
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        const padding = 48;
+        let w = Math.max(300, rect.width - padding);
+        let h = Math.max(300, rect.height - padding);
+        
+        if (w / internalRatio > h) {
+           w = h * internalRatio;
+        } else {
+           h = w / internalRatio;
+        }
+        setBaseSize({ width: w, height: h });
       }
-      setBaseSize({ width: w, height: h });
-    }
+    };
+
+    updateSize();
+
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(containerRef.current);
+    window.addEventListener('resize', updateSize);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateSize);
+    };
   }, [aspectRatio, internalRatio]);
 
   useEffect(() => {

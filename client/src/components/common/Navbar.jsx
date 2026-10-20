@@ -208,10 +208,10 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
           </a>
         </div>
       ) : activeProject && isEditorPage ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', color: '#94A3B8' }}>
-            <Folder size={16} color="#00E5FF" />
-            <span style={{ fontWeight: 600, color: '#F8FAFC' }}>{activeProject.title}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.85rem', color: '#94A3B8', minWidth: 0, overflow: 'hidden' }}>
+            <Folder size={16} color="#00E5FF" style={{ flexShrink: 0 }} />
+            <span style={{ fontWeight: 600, color: '#F8FAFC', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{activeProject.title}</span>
           </div>
           <span
             className="glass-pill"
@@ -221,7 +221,8 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
               color: saveStatus === 'Saving...' ? '#F59E0B' : '#10B981',
               display: 'flex',
               alignItems: 'center',
-              gap: 6
+              gap: 6,
+              flexShrink: 0
             }}
           >
             <Save size={12} /> {saveStatus === 'Saving...' ? 'Saving to Cloud...' : 'Autosaved'}

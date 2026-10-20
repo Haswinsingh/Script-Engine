@@ -26,7 +26,7 @@ export const SearchPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
         <main className="dashboard-main-pane" style={{ maxWidth: 800 }}>
           <div style={{ marginBottom: 24 }}>

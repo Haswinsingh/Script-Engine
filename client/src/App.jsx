@@ -237,6 +237,15 @@ function AppContent() {
         />
 
         <Route
+          path="/projects/:projectId/storyboard"
+          element={
+            <ProtectedRoute>
+              <ScenesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/projects/:projectId/characters"
           element={
             <ProtectedRoute>

@@ -79,6 +79,13 @@ export const ProjectNavPanel = () => {
                 (item.label === 'Beat Sheet' && (
                   location.pathname.startsWith(`/projects/${currentProjectId}/beat-sheet`) ||
                   location.pathname.startsWith(`/projects/${currentProjectId}/story`)
+                )) ||
+                (item.label === 'Storyboard' && (
+                  location.pathname.startsWith(`/projects/${currentProjectId}/scenes`) ||
+                  location.pathname.startsWith(`/projects/${currentProjectId}/storyboard`)
+                )) ||
+                (item.label === 'Script' && (
+                  location.pathname.startsWith(`/projects/${currentProjectId}/editor`)
                 ));
 
               return (

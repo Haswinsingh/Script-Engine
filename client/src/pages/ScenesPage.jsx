@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
+import { Sidebar } from '../components/common/Sidebar';
+import { ProjectNavPanel } from '../components/editor/ProjectNavPanel';
 import { useProject } from '../context/ProjectContext';
 
 import { StoryboardToolbar } from '../components/storyboard/StoryboardToolbar';
@@ -589,19 +591,27 @@ export const ScenesPage = () => {
   const currentPageIndex = pages.findIndex(p => p.id === activePage?.id);
 
   return (
-    <div className="storyboard-root-workspace">
+    <div className="studio-app-root">
       {/* 1. GLOBAL HEADER */}
-      <Navbar onToggleSidebar={() => setIsMobileDrawerOpen(prev => !prev)} />
+      <Navbar />
 
-      {/* 2. MAIN STORYBOARD WORKSPACE LAYOUT (Dedicated Sidebar + Function Panel + Center Stage) */}
-      <div className={`storyboard-workspace-container ${isSidebarCollapsed ? 'sb-sidebar-collapsed' : 'sb-sidebar-expanded'}`}>
-        {/* Mobile Backdrop for Sidebar Drawer */}
-        {isMobileDrawerOpen && (
-          <div
-            className="sb-mobile-backdrop"
-            onClick={() => setIsMobileDrawerOpen(false)}
-          />
-        )}
+      {/* 2. MAIN APPLICATION WORKSPACE SHELL */}
+      <div className="studio-workspace-container">
+        {/* App Global Sidebar */}
+        <Sidebar />
+
+        {/* Global Project Navigation Sidebar */}
+        <ProjectNavPanel />
+
+        {/* 3. DEDICATED STORYBOARD WORKSPACE (Sidebar + Function Panel + Center Stage) */}
+        <div className={`storyboard-workspace-container ${isSidebarCollapsed ? 'sb-sidebar-collapsed' : 'sb-sidebar-expanded'}`}>
+          {/* Mobile Backdrop for Sidebar Drawer */}
+          {isMobileDrawerOpen && (
+            <div
+              className="sb-mobile-backdrop"
+              onClick={() => setIsMobileDrawerOpen(false)}
+            />
+          )}
 
         {/* 1. DEDICATED STORYBOARD SIDEBAR */}
         <aside className={`storyboard-sidebar-col ${isSidebarCollapsed ? 'collapsed' : 'expanded'} ${isMobileDrawerOpen ? 'mobile-open' : ''}`}>
@@ -802,6 +812,7 @@ export const ScenesPage = () => {
           </div>
         </div>
       </div>
+    </div>
 
       {/* Floating Layers Panel */}
       {isLayersOpen && (

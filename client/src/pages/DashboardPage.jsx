@@ -65,7 +65,7 @@ export const DashboardPage = ({ onReplayIntro }) => {
     <div className="studio-app-root">
       <Navbar onReplayIntro={onReplayIntro} />
 
-      <div style={{ display: 'flex', flex: 1, minHeight: 0 }}>
+      <div className="studio-workspace-container">
         <Sidebar />
 
         <main className="dashboard-main-pane">

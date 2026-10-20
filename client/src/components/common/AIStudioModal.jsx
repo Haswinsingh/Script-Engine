@@ -50,13 +50,15 @@ export const AIStudioModal = ({ isOpen, onClose }) => {
               position: 'relative',
               width: '100%',
               maxWidth: 460,
+              maxHeight: 'calc(100dvh - 40px)',
+              overflowY: 'auto',
               background: 'linear-gradient(145deg, rgba(11, 21, 40, 0.96) 0%, rgba(6, 12, 24, 0.98) 100%)',
               border: '1px solid rgba(0, 229, 255, 0.25)',
               borderRadius: 20,
               padding: '32px 28px 28px 28px',
               boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(0, 229, 255, 0.12)',
-              overflow: 'hidden',
               color: '#F8FAFC',
+              boxSizing: 'border-box'
             }}
           >
             {/* Top decorative glow lines */}

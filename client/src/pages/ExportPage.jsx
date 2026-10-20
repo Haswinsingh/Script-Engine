@@ -388,7 +388,7 @@ export const ExportPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div className="studio-workspace-container" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
         <ProjectNavPanel />
         <main className="dashboard-main-pane" style={{ padding: '24px 32px', display: 'flex', flexDirection: 'column' }}>
@@ -420,9 +420,9 @@ export const ExportPage = () => {
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>Preview and download industry-standard formatted screenplay files.</p>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32, flex: 1, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32, flex: 1, minHeight: 0, overflowY: 'auto' }}>
             {/* LEFT COLUMN: Export Panels (Approx 35%) */}
-            <div style={{ flex: '0 0 35%', minWidth: 320, maxWidth: 450, display: 'flex', flexDirection: 'column', gap: 24, overflowY: 'auto', paddingRight: 8 }}>
+            <div style={{ flex: '1 1 320px', maxWidth: 450, display: 'flex', flexDirection: 'column', gap: 24, paddingRight: 8 }}>
               
               <div className="glass-panel" style={{ padding: 24, background: '#0a0f1e', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
                 {/* PDF Export Section */}
@@ -535,7 +535,7 @@ export const ExportPage = () => {
             </div>
 
             {/* RIGHT COLUMN: PDF Viewer (Approx 65%) */}
-            <div style={{ flex: 1, minWidth: 400, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ flex: '2 1 450px', minWidth: 320, minHeight: 520, height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               {previewPdfUrl ? (
                 <CustomPDFViewer pdfUrl={previewPdfUrl} />
               ) : (

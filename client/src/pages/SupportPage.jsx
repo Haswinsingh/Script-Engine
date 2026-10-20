@@ -37,7 +37,7 @@ export const SupportPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
         <main className="dashboard-main-pane" style={{ maxWidth: 800 }}>
           <div style={{ marginBottom: 24 }}>
@@ -45,7 +45,7 @@ export const SupportPage = () => {
             <p style={{ color: '#94a3b8', fontSize: '0.85rem' }}>Submit technical inquiries or report screenplay editor issues.</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 24 }}>
             <form onSubmit={handleSubmit} className="glass-panel" style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
               <h3>Submit Support Ticket</h3>
 

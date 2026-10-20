@@ -1127,14 +1127,14 @@ export const ScreenplayEditor = ({
           <span>Scene: <strong>{scenesCount > 0 ? `Scene ${scenesCount}` : '1'}</strong></span>
           <span className="statusbar-divider">•</span>
           <span>Page: <strong>{currentActivePage} of {totalPages}</strong></span>
-          <span className="statusbar-divider">•</span>
-          <span>Words: <strong>{words}</strong></span>
-          <span className="statusbar-divider">•</span>
-          <span>Characters: <strong>{charactersCount}</strong></span>
-          <span className="statusbar-divider">•</span>
-          <span>Writing Time: <strong>{formatTime(writingSeconds)}</strong></span>
-          <span className="statusbar-divider">•</span>
-          <span>Thinking Time: <strong>{formatTime(thinkingSeconds)}</strong></span>
+          <span className="statusbar-divider statusbar-item-secondary">•</span>
+          <span className="statusbar-item-secondary">Words: <strong>{words}</strong></span>
+          <span className="statusbar-divider statusbar-item-secondary">•</span>
+          <span className="statusbar-item-secondary">Characters: <strong>{charactersCount}</strong></span>
+          <span className="statusbar-divider statusbar-item-extended">•</span>
+          <span className="statusbar-item-extended">Writing: <strong>{formatTime(writingSeconds)}</strong></span>
+          <span className="statusbar-divider statusbar-item-extended">•</span>
+          <span className="statusbar-item-extended">Thinking: <strong>{formatTime(thinkingSeconds)}</strong></span>
         </div>
 
         <div className="statusbar-group-right">

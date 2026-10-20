@@ -54,7 +54,7 @@ export const CharactersPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div className="studio-workspace-container" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
         <ProjectNavPanel />
         <main className="dashboard-main-pane">
@@ -69,17 +69,17 @@ export const CharactersPage = () => {
             </button>
           </div>
 
-          <form onSubmit={handleCreateCharacter} className="glass-panel" style={{ padding: 16, marginBottom: 24, display: 'flex', gap: 12 }}>
+          <form onSubmit={handleCreateCharacter} className="glass-panel" style={{ padding: 16, marginBottom: 24, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Character Name (e.g. Dr. Aelia Vane)"
               className="input-field"
-              style={{ flex: 1 }}
+              style={{ flex: '1 1 200px', minWidth: 160 }}
               required
             />
-            <div style={{ width: 160 }}>
+            <div style={{ width: 160, flexShrink: 0 }}>
               <PremiumSelect
                 value={role}
                 options={roleOptions}
@@ -93,9 +93,9 @@ export const CharactersPage = () => {
               onChange={(e) => setPersonality(e.target.value)}
               placeholder="Personality traits"
               className="input-field"
-              style={{ flex: 1 }}
+              style={{ flex: '1 1 200px', minWidth: 160 }}
             />
-            <button type="submit" className="cta-btn secondary">
+            <button type="submit" className="cta-btn secondary" style={{ flexShrink: 0 }}>
               <Plus size={16} /> Create
             </button>
           </form>

@@ -370,7 +370,7 @@ export const ProfilePage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
 
         <main className="sd-dashboard-main">

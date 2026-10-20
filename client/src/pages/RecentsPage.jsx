@@ -43,7 +43,7 @@ export const RecentsPage = () => {
   return (
     <div className="studio-app-root">
       <Navbar />
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+      <div className="studio-workspace-container">
         <Sidebar />
         <main className="dashboard-main-pane">
           <div style={{ marginBottom: 24 }}>

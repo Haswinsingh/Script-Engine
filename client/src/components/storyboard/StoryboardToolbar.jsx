@@ -624,45 +624,60 @@ export const StoryboardToolbar = ({
             </button>
           </div>
 
-          {/* 13 Swatches Matrix + Transparent + Custom Picker (Dual-Row 8-Column Grid) */}
-          <div className="sb-preset-swatches-grid">
-            {PRESET_COLORS.map((clr) => {
-              const isChosen = activeColorVal?.toUpperCase() === clr.hex.toUpperCase();
-              return (
-                <button
-                  key={clr.hex}
-                  type="button"
-                  className={`sb-preset-circle ${isChosen ? 'selected' : ''}`}
-                  style={{ backgroundColor: clr.hex }}
-                  onClick={() => handleColorPick(clr.hex)}
-                  onContextMenu={(e) => handleRightColorPick(e, clr.hex)}
-                  title={`${clr.name} (${clr.hex}) — Left Click: ${activeColorTarget === 'color2' ? 'Color 2' : 'Color 1'} | Right Click: Color 2`}
-                />
-              );
-            })}
-
-            {/* Transparent / No Color Button */}
-            <button
-              type="button"
-              className={`sb-preset-circle sb-transparent-circle ${activeColorVal === 'none' ? 'selected' : ''}`}
-              onClick={() => handleColorPick('none')}
-              onContextMenu={(e) => handleRightColorPick(e, 'none')}
-              title="Transparent / No Color — Left Click: Active Color | Right Click: Color 2"
-            >
-              <div className="sb-no-fill-diagonal" />
-            </button>
-
-            {/* Custom Color Eyedropper / Native Input */}
-            <label className="sb-custom-color-picker-label sb-tooltip" data-tooltip="Pick Custom Color">
+          {/* If compact, show quick custom color picker next to slots */}
+          {isCompact && (
+            <label className="sb-custom-color-picker-label sb-tooltip" data-tooltip="Pick Color" style={{ alignSelf: 'center' }}>
               <input
                 type="color"
                 value={activeColorVal === 'none' ? '#000000' : activeColorVal}
                 onChange={(e) => handleColorPick(e.target.value)}
                 className="sb-native-color-input"
               />
-              <Palette size={12} className="sb-picker-icon" />
+              <Palette size={14} className="sb-picker-icon" />
             </label>
-          </div>
+          )}
+
+          {/* 13 Swatches Matrix + Transparent + Custom Picker (Dual-Row 8-Column Grid) - Hidden on compact to prevent overflow */}
+          {!isCompact && (
+            <div className="sb-preset-swatches-grid">
+              {PRESET_COLORS.map((clr) => {
+                const isChosen = activeColorVal?.toUpperCase() === clr.hex.toUpperCase();
+                return (
+                  <button
+                    key={clr.hex}
+                    type="button"
+                    className={`sb-preset-circle ${isChosen ? 'selected' : ''}`}
+                    style={{ backgroundColor: clr.hex }}
+                    onClick={() => handleColorPick(clr.hex)}
+                    onContextMenu={(e) => handleRightColorPick(e, clr.hex)}
+                    title={`${clr.name} (${clr.hex}) — Left Click: ${activeColorTarget === 'color2' ? 'Color 2' : 'Color 1'} | Right Click: Color 2`}
+                  />
+                );
+              })}
+
+              {/* Transparent / No Color Button */}
+              <button
+                type="button"
+                className={`sb-preset-circle sb-transparent-circle ${activeColorVal === 'none' ? 'selected' : ''}`}
+                onClick={() => handleColorPick('none')}
+                onContextMenu={(e) => handleRightColorPick(e, 'none')}
+                title="Transparent / No Color — Left Click: Active Color | Right Click: Color 2"
+              >
+                <div className="sb-no-fill-diagonal" />
+              </button>
+
+              {/* Custom Color Eyedropper / Native Input */}
+              <label className="sb-custom-color-picker-label sb-tooltip" data-tooltip="Pick Custom Color">
+                <input
+                  type="color"
+                  value={activeColorVal === 'none' ? '#000000' : activeColorVal}
+                  onChange={(e) => handleColorPick(e.target.value)}
+                  className="sb-native-color-input"
+                />
+                <Palette size={12} className="sb-picker-icon" />
+              </label>
+            </div>
+          )}
         </div>
       )}
 
