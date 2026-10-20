@@ -7,7 +7,7 @@ import { ScreenplayEditor } from '../components/editor/ScreenplayEditor';
 import { SceneTreeNav } from '../components/editor/SceneTreeNav';
 import { useProject } from '../context/ProjectContext';
 import { useSidebar } from '../context/SidebarContext';
-import { ListFilter, Sparkles } from 'lucide-react';
+import { ListFilter, Sparkles, ListTree } from 'lucide-react';
 
 export const EditorPage = ({ onReplayIntro }) => {
   const { projectId } = useParams();
@@ -93,6 +93,15 @@ export const EditorPage = ({ onReplayIntro }) => {
             >
               <ListFilter size={14} />
               <span>Scenes ({scenes?.length || 0})</span>
+            </button>
+
+            <button
+              onClick={() => navigate(`/projects/${projectId}/beat-sheet`)}
+              className="control-btn"
+              title="Open Beat Sheet Planning Workspace"
+            >
+              <ListTree size={14} color="#00E5FF" />
+              <span>Beat Sheet</span>
             </button>
 
             <div

@@ -4,8 +4,11 @@ export const StoryboardCanvas = forwardRef(({
   elements = [],
   onUpdateElements = () => {},
   activeTool = 'pencil',
+  brushType = 'pencil',
+  leftClickColor,
+  rightClickColor,
   strokeColor = '#000000',
-  fillColor = 'none',
+  fillColor = '#ffffff',
   strokeWidth = 2,
   strokeStyle = 'solid',
   activeShape = 'rect',
@@ -22,6 +25,10 @@ export const StoryboardCanvas = forwardRef(({
   const canvasRef = useRef(null);
   const isInteracting = useRef(false);
   const interactionState = useRef(null); // { type: 'draw' | 'pan' | 'move' | 'resize' | 'rotate' | 'marquee', ... }
+
+  // Effective colors: Left Click = Color 1, Right Click = Color 2
+  const effectiveLeftColor = leftClickColor !== undefined ? leftClickColor : strokeColor;
+  const effectiveRightColor = rightClickColor !== undefined ? rightClickColor : (fillColor === 'none' ? '#ffffff' : fillColor);
   
   const [selectedIds, setSelectedIds] = useState([]);
   const [editingTextId, setEditingTextId] = useState(null);
@@ -35,9 +42,20 @@ export const StoryboardCanvas = forwardRef(({
     switch (aspectRatio) {
       case '16:9 Cinematic': return { width: 1152, height: 648 };
       case '16:9': return { width: 1280, height: 720 };
-      case '4:3': return { width: 1024, height: 768 };
-      case '1:1': return { width: 800, height: 800 };
-      default: return { width: 1152, height: 648 };
+      case '4:3':
+      case '4:3 Standard': return { width: 1024, height: 768 };
+      case '1:1':
+      case '1:1 Square': return { width: 800, height: 800 };
+      case '9:16':
+      case '9:16 Vertical': return { width: 720, height: 1280 };
+      default:
+        if (typeof aspectRatio === 'string' && aspectRatio.startsWith('Custom:')) {
+          const parts = aspectRatio.replace('Custom:', '').split('x').map(Number);
+          if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1]) && parts[0] > 0 && parts[1] > 0) {
+            return { width: parts[0], height: parts[1] };
+          }
+        }
+        return { width: 1152, height: 648 };
     }
   };
 
@@ -85,6 +103,18 @@ export const StoryboardCanvas = forwardRef(({
         }
         return el;
       }));
+    },
+    bringToFront: () => {
+      if (selectedIds.length === 0) return;
+      const selected = elements.filter(el => selectedIds.includes(el.id));
+      const unselected = elements.filter(el => !selectedIds.includes(el.id));
+      onUpdateElements([...unselected, ...selected]);
+    },
+    sendToBack: () => {
+      if (selectedIds.length === 0) return;
+      const selected = elements.filter(el => selectedIds.includes(el.id));
+      const unselected = elements.filter(el => !selectedIds.includes(el.id));
+      onUpdateElements([...selected, ...unselected]);
     },
     insertImageElement: (dataUrl) => {
       const img = new Image();
@@ -188,10 +218,9 @@ export const StoryboardCanvas = forwardRef(({
         ctx.translate(-cx, -cy);
       }
 
-      // 1. FREEHAND STROKES (Pencil, Brush, Marker, Calligraphy, Airbrush)
+      // 1. FREEHAND STROKES (Pen, Pencil, Marker, Highlighter, Calligraphy, Chalk, Airbrush)
       if (el.type === 'stroke') {
         if (el.points && el.points.length > 0) {
-          ctx.beginPath();
           if (el.brushType === 'airbrush') {
             // Airbrush spray dots effect
             el.points.forEach(pt => {
@@ -203,6 +232,17 @@ export const StoryboardCanvas = forwardRef(({
               }
             });
           } else {
+            ctx.beginPath();
+            if (el.brushType === 'highlighter') {
+              ctx.globalAlpha = 0.35;
+              ctx.lineCap = 'square';
+            } else if (el.brushType === 'marker') {
+              ctx.globalAlpha = 0.8;
+              ctx.lineCap = 'square';
+            } else if (el.brushType === 'chalk') {
+              ctx.setLineDash([3, 3]);
+            }
+
             // Smooth Catmull-Rom or quadratic curves
             ctx.moveTo(el.points[0].x, el.points[0].y);
             for (let i = 1; i < el.points.length - 1; i++) {
@@ -410,6 +450,9 @@ export const StoryboardCanvas = forwardRef(({
   // Canvas Mouse & Gesture Interaction Engine
   // =========================================================================
   const handleMouseDown = (e) => {
+    // If an interaction is already in progress, ignore additional button clicks
+    if (isInteracting.current) return;
+
     // Middle mouse button or Space bar held down -> Pan
     if (e.button === 1 || activeTool === 'pan' || e.spaceKey) {
       isInteracting.current = true;
@@ -422,25 +465,31 @@ export const StoryboardCanvas = forwardRef(({
       return;
     }
 
-    if (e.button !== 0) return; // Only primary button
+    // Explicit Mouse Button Mapping:
+    // LEFT CLICK (button === 0) -> Color 1 (effectiveLeftColor)
+    // RIGHT CLICK (button === 2) -> Color 2 (effectiveRightColor)
+    if (e.button !== 0 && e.button !== 2) return;
+
+    const isRightClick = e.button === 2;
+    const activeDrawColor = isRightClick ? effectiveRightColor : effectiveLeftColor;
 
     const pos = getCanvasCoordinates(e);
 
-    // Eyedropper: Pick color from canvas
+    // Eyedropper: Pick color from canvas (Left Click updates Color 1, Right Click updates Color 2)
     if (activeTool === 'eyedropper') {
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
         const pixel = ctx.getImageData(Math.floor(pos.x), Math.floor(pos.y), 1, 1).data;
         const hex = '#' + ((1 << 24) + (pixel[0] << 16) + (pixel[1] << 8) + pixel[2]).toString(16).slice(1);
-        onSelectColor(hex);
+        onSelectColor(hex, isRightClick ? 'right' : 'left');
       }
       return;
     }
 
-    // Zoom tool: Click to zoom in, Alt+Click to zoom out
+    // Zoom tool: Click to zoom in, Alt+Click or Right Click to zoom out
     if (activeTool === 'zoom') {
-      if (e.altKey) {
+      if (e.altKey || isRightClick) {
         setZoom(z => Math.max(Number((z - 0.25).toFixed(2)), 0.25));
       } else {
         setZoom(z => Math.min(Number((z + 0.25).toFixed(2)), 4));
@@ -448,21 +497,25 @@ export const StoryboardCanvas = forwardRef(({
       return;
     }
 
-    // Freehand Drawing (Pencil, Brush, Marker, Calligraphy, Airbrush)
-    if (activeTool === 'pencil' || activeTool === 'brush') {
+    // Freehand Drawing (Pen, Pencil, Brush, Draw, Marker, Highlighter, Calligraphy, Chalk, Airbrush)
+    // Left Click: Color 1 (leftClickColor)
+    // Right Click: Color 2 (rightClickColor)
+    const isDrawingTool = ['pencil', 'brush', 'draw', 'pen', 'marker', 'highlighter', 'calligraphy', 'chalk', 'airbrush'].includes(activeTool);
+    if (isDrawingTool) {
       isInteracting.current = true;
+      const currentBrush = (activeTool === 'pencil' || activeTool === 'brush' || activeTool === 'draw') ? (brushType || 'pencil') : activeTool;
       const newStroke = {
         id: `stroke_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
         type: 'stroke',
         layerId: activeLayerId,
-        brushType: activeTool,
-        strokeColor,
+        brushType: currentBrush,
+        strokeColor: activeDrawColor,
         strokeWidth,
         strokeStyle,
         opacity: 1,
         points: [pos]
       };
-      interactionState.current = { type: 'draw', element: newStroke };
+      interactionState.current = { type: 'draw', element: newStroke, button: e.button };
       onUpdateElements([...elements, newStroke]);
       return;
     }
@@ -470,7 +523,7 @@ export const StoryboardCanvas = forwardRef(({
     // Eraser Tool: Click on elements to delete them, or drag over strokes
     if (activeTool === 'eraser') {
       isInteracting.current = true;
-      interactionState.current = { type: 'erase' };
+      interactionState.current = { type: 'erase', button: e.button };
       // Delete top element under point
       const remaining = elements.filter(el => {
         if (el.x !== undefined && el.y !== undefined && el.width !== undefined && el.height !== undefined) {
@@ -486,8 +539,12 @@ export const StoryboardCanvas = forwardRef(({
     }
 
     // Shapes Tool: Click and drag to create
+    // Left Click: Stroke = Color 1, Fill = Color 2
+    // Right Click: Stroke = Color 2, Fill = Color 1
     if (activeTool === 'shape') {
       isInteracting.current = true;
+      const shapeStroke = isRightClick ? effectiveRightColor : effectiveLeftColor;
+      const shapeFill = isRightClick ? effectiveLeftColor : effectiveRightColor;
       const newShape = {
         id: `shape_${Date.now()}`,
         type: activeShape,
@@ -496,8 +553,8 @@ export const StoryboardCanvas = forwardRef(({
         y: pos.y,
         width: 1,
         height: 1,
-        strokeColor,
-        fillColor,
+        strokeColor: shapeStroke,
+        fillColor: shapeFill,
         strokeWidth,
         strokeStyle,
         rotation: 0
@@ -506,7 +563,8 @@ export const StoryboardCanvas = forwardRef(({
         type: 'create_shape',
         startX: pos.x,
         startY: pos.y,
-        element: newShape
+        element: newShape,
+        button: e.button
       };
       onUpdateElements([...elements, newShape]);
       setSelectedIds([newShape.id]);
@@ -514,6 +572,8 @@ export const StoryboardCanvas = forwardRef(({
     }
 
     // Text Tool: Click to place editable text box
+    // Left Click: Text Color = Color 1
+    // Right Click: Text Color = Color 2
     if (activeTool === 'text') {
       const newText = {
         id: `text_${Date.now()}`,
@@ -526,7 +586,7 @@ export const StoryboardCanvas = forwardRef(({
         text: 'Type text here...',
         fontSize: 22,
         fontFamily: 'Inter, sans-serif',
-        strokeColor,
+        strokeColor: activeDrawColor,
         bold: false,
         italic: false,
         align: 'left'
@@ -764,9 +824,11 @@ export const StoryboardCanvas = forwardRef(({
       onWheel={handleWheel}
       onDragOver={(e) => e.preventDefault()}
       onDrop={handleDrop}
+      onContextMenu={(e) => e.preventDefault()}
     >
       <div
         className="sb-canvas-scaler-wrapper"
+        onContextMenu={(e) => e.preventDefault()}
         style={{
           width: CANVAS_W,
           height: CANVAS_H,
@@ -779,10 +841,15 @@ export const StoryboardCanvas = forwardRef(({
           width={CANVAS_W}
           height={CANVAS_H}
           className="sb-drawing-canvas"
+          onContextMenu={(e) => e.preventDefault()}
         />
 
         {/* SVG Interactive Overlay: Selection Box, Handles, Rotation */}
-        <svg className="sb-canvas-svg-overlay" viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}>
+        <svg
+          className="sb-canvas-svg-overlay"
+          viewBox={`0 0 ${CANVAS_W} ${CANVAS_H}`}
+          onContextMenu={(e) => e.preventDefault()}
+        >
           {/* Marquee Multi-Select Box */}
           {marqueeBox && (
             <rect

@@ -70,10 +70,10 @@ export const BrainstormPanel = ({
     return (
       <div className="brainstorm-collapsed-rail" onClick={onToggleCollapse} title="Expand Brainstorm Panel">
         <div className="brainstorm-rail-btn">
-          <ChevronRight size={16} />
+          <ChevronRight size={15} />
         </div>
         <div className="brainstorm-rail-label">
-          <Lightbulb size={13} color="#00E5FF" />
+          <Lightbulb size={13} color="#00D9FF" />
           <span>BRAINSTORM ({beats.length})</span>
         </div>
       </div>
@@ -91,21 +91,21 @@ export const BrainstormPanel = ({
       {/* Panel Header */}
       <div className="brainstorm-header">
         <div className="brainstorm-header-top">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Lightbulb size={16} color="#00E5FF" />
+          <div className="brainstorm-title-group">
+            <div className="brainstorm-icon-badge">
+              <Lightbulb size={15} />
+            </div>
             <span className="brainstorm-title">BRAINSTORM</span>
             <span className="brainstorm-count-badge">{beats.length}</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              className="control-btn mini"
-              onClick={onToggleCollapse}
-              title="Collapse Brainstorm panel"
-            >
-              <ChevronLeft size={14} />
-            </button>
-          </div>
+          <button
+            className="brainstorm-collapse-btn"
+            onClick={onToggleCollapse}
+            title="Collapse Brainstorm panel"
+          >
+            <ChevronLeft size={14} />
+          </button>
         </div>
 
         <p className="brainstorm-subtitle">
@@ -114,11 +114,12 @@ export const BrainstormPanel = ({
 
         {/* Primary Action Button */}
         <button
-          className="cta-btn primary full-width brainstorm-add-btn"
+          className="brainstorm-add-btn"
           onClick={() => onAddBeat && onAddBeat({ act: null, pageStart: null, pageEnd: null })}
+          title="Create unassigned beat"
         >
           <Plus size={15} />
-          <span>+ New Beat</span>
+          <span>New Beat</span>
         </button>
 
         {/* Search & Filter Bar */}
@@ -136,6 +137,7 @@ export const BrainstormPanel = ({
               <button
                 className="clear-search-btn"
                 onClick={() => setSearchTerm('')}
+                title="Clear search"
               >
                 <X size={11} />
               </button>
@@ -168,7 +170,9 @@ export const BrainstormPanel = ({
       <div className="brainstorm-cards-scroll">
         {filteredBeats.length === 0 ? (
           <div className="brainstorm-empty-state">
-            <Lightbulb size={28} color="#64748B" />
+            <div className="brainstorm-empty-icon">
+              <Lightbulb size={22} />
+            </div>
             <p className="empty-title">
               {searchTerm || selectedColorFilter ? 'No matching ideas found' : 'No unassigned ideas yet'}
             </p>
@@ -178,7 +182,7 @@ export const BrainstormPanel = ({
                 : 'Capture spontaneous scenes, twists, or character moments before placing them on the timeline.'}
             </p>
             <button
-              className="control-btn"
+              className="empty-action-btn"
               onClick={() => onAddBeat && onAddBeat({ act: null, pageStart: null, pageEnd: null })}
             >
               <Plus size={13} /> Add an Idea

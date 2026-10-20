@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
-import { Sidebar } from '../components/common/Sidebar';
-import { ProjectNavPanel } from '../components/editor/ProjectNavPanel';
 import { useProject } from '../context/ProjectContext';
 
 import { StoryboardToolbar } from '../components/storyboard/StoryboardToolbar';
 import { StoryboardPagesRail } from '../components/storyboard/StoryboardPagesRail';
+import { StoryboardSidebar } from '../components/storyboard/StoryboardSidebar';
+import { StoryboardFunctionPanel } from '../components/storyboard/StoryboardFunctionPanel';
 import { StoryboardCanvas } from '../components/storyboard/StoryboardCanvas';
 import { SceneInfoPanel } from '../components/storyboard/SceneInfoPanel';
 import { LayersPanel } from '../components/storyboard/LayersPanel';
@@ -14,6 +14,7 @@ import { StoryboardStatusBar } from '../components/storyboard/StoryboardStatusBa
 import { MediaLibraryModal } from '../components/storyboard/MediaLibraryModal';
 import { OverviewModal } from '../components/storyboard/OverviewModal';
 import { ExportModal } from '../components/storyboard/ExportModal';
+import { StoryboardPreviewModal } from '../components/storyboard/StoryboardPreviewModal';
 import '../components/storyboard/storyboard.css';
 
 // Default layers per storyboard
@@ -155,15 +156,26 @@ export const ScenesPage = () => {
   const [activePageId, setActivePageId] = useState(null);
   const [activeShotIndex, setActiveShotIndex] = useState(0);
 
+  // Storyboard Sidebar Navigation & Function Panel State
+  const [activeFunction, setActiveFunction] = useState('storyboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isFunctionPanelOpen, setIsFunctionPanelOpen] = useState(true);
+  const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+
   // Layers State
   const [layers, setLayers] = useState(DEFAULT_LAYERS);
   const [activeLayerId, setActiveLayerId] = useState('sketch');
   const [isLayersOpen, setIsLayersOpen] = useState(false);
 
-  // Drawing Tools State (MS Paint inspired)
+  // Drawing Tools State (Independent Left & Right Click Colors)
   const [activeTool, setActiveTool] = useState('pencil');
-  const [strokeColor, setStrokeColor] = useState('#000000');
-  const [fillColor, setFillColor] = useState('none');
+  const [brushType, setBrushType] = useState('pencil');
+  const [leftClickColor, setLeftClickColor] = useState('#000000');
+  const [rightClickColor, setRightClickColor] = useState('#ffffff');
+  const strokeColor = leftClickColor;
+  const setStrokeColor = setLeftClickColor;
+  const fillColor = rightClickColor;
+  const setFillColor = setRightClickColor;
   const [strokeWidth, setStrokeWidth] = useState(2);
   const [strokeStyle, setStrokeStyle] = useState('solid');
   const [activeShape, setActiveShape] = useState('rect');
@@ -173,9 +185,13 @@ export const ScenesPage = () => {
   // Status bar & feedback state
   const [selectionInfo, setSelectionInfo] = useState('No selection');
 
+  // Scene Information Panel visibility (responsive drawer/panel)
+  const [isSceneInfoOpen, setIsSceneInfoOpen] = useState(window.innerWidth >= 1024);
+
   // Modals
   const [isMediaOpen, setIsMediaOpen] = useState(false);
   const [isOverviewOpen, setIsOverviewOpen] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
   // Canvas Reference
@@ -395,6 +411,38 @@ export const ScenesPage = () => {
     handleUpdateElements([]);
   }, [handleUpdateElements]);
 
+  const handleDeleteShot = useCallback((indexToDelete) => {
+    if (!activePage || activeShots.length <= 1) return;
+    const targetIdx = indexToDelete !== undefined ? indexToDelete : activeShotIndex;
+    const newShots = activeShots.filter((_, idx) => idx !== targetIdx);
+
+    const newPages = pages.map(p => {
+      if (p.id !== activePage.id) return p;
+      return { ...p, shots: newShots };
+    });
+
+    commitStoryboard(newPages);
+    setActiveShotIndex(prev => Math.min(prev, newShots.length - 1));
+  }, [activePage, activeShots, activeShotIndex, pages, commitStoryboard]);
+
+  const handleMoveShot = useCallback((index, direction) => {
+    if (!activePage) return;
+    const targetIdx = index + direction;
+    if (targetIdx < 0 || targetIdx >= activeShots.length) return;
+
+    const newShots = [...activeShots];
+    const [moved] = newShots.splice(index, 1);
+    newShots.splice(targetIdx, 0, moved);
+
+    const newPages = pages.map(p => {
+      if (p.id !== activePage.id) return p;
+      return { ...p, shots: newShots };
+    });
+
+    commitStoryboard(newPages);
+    setActiveShotIndex(targetIdx);
+  }, [activePage, activeShots, pages, commitStoryboard]);
+
   // Layer Operations
   const handleAddLayer = useCallback(() => {
     const newLayer = {
@@ -418,6 +466,31 @@ export const ScenesPage = () => {
     }
     updateStoryboardData({ pages, aspectRatio, layers: updated });
   }, [layers, activeLayerId, pages, aspectRatio, updateStoryboardData]);
+
+  const handleDuplicateLayer = useCallback(() => {
+    const currentLayer = layers.find(l => l.id === activeLayerId);
+    if (!currentLayer) return;
+    const newLayer = {
+      id: `layer_${Date.now()}`,
+      name: `${currentLayer.name} Copy`,
+      hidden: false,
+      locked: false
+    };
+    const dupElements = activeElements
+      .filter(el => el.layerId === activeLayerId)
+      .map(el => ({
+        ...JSON.parse(JSON.stringify(el)),
+        id: `el_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+        layerId: newLayer.id,
+        x: (el.x || 0) + 15,
+        y: (el.y || 0) + 15
+      }));
+    const updatedLayers = [...layers, newLayer];
+    setLayers(updatedLayers);
+    setActiveLayerId(newLayer.id);
+    handleUpdateElements([...activeElements, ...dupElements]);
+    updateStoryboardData({ pages, aspectRatio, layers: updatedLayers });
+  }, [layers, activeLayerId, activeElements, handleUpdateElements, updateStoryboardData, pages, aspectRatio]);
 
   const handleToggleLayerVisibility = useCallback((layerId) => {
     const updated = layers.map(l => l.id === layerId ? { ...l, hidden: !l.hidden } : l);
@@ -516,62 +589,52 @@ export const ScenesPage = () => {
   const currentPageIndex = pages.findIndex(p => p.id === activePage?.id);
 
   return (
-    <div className="studio-app-root storyboard-root-workspace">
-      <Navbar />
+    <div className="storyboard-root-workspace">
+      {/* 1. GLOBAL HEADER */}
+      <Navbar onToggleSidebar={() => setIsMobileDrawerOpen(prev => !prev)} />
 
-      <div className="studio-workspace-container" style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        <Sidebar />
-        <ProjectNavPanel />
-
-        <main className="dashboard-main-pane" style={{ padding: 0, display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', flex: 1 }}>
-          {/* 1. TOP TOOLBAR (MS Paint-Inspired in Dark Neon) */}
-          <StoryboardToolbar
-            activeTool={activeTool}
-            setActiveTool={setActiveTool}
-            strokeColor={strokeColor}
-            setStrokeColor={setStrokeColor}
-            fillColor={fillColor}
-            setFillColor={setFillColor}
-            strokeWidth={strokeWidth}
-            setStrokeWidth={setStrokeWidth}
-            strokeStyle={strokeStyle}
-            setStrokeStyle={setStrokeStyle}
-            activeShape={activeShape}
-            setActiveShape={setActiveShape}
-            aspectRatio={aspectRatio}
-            setAspectRatio={(newRatio) => {
-              setAspectRatio(newRatio);
-              commitStoryboard(pages, newRatio, false);
-            }}
-            canUndo={historyIndex > 0}
-            canRedo={historyIndex < history.length - 1}
-            onUndo={handleUndo}
-            onRedo={handleRedo}
-            onRotate={(angle) => {
-              if (angle === '90_cw') canvasRef.current?.rotateSelected?.(90);
-              else if (angle === '90_ccw') canvasRef.current?.rotateSelected?.(-90);
-              else if (angle === '180') canvasRef.current?.rotateSelected?.(180);
-            }}
-            onCrop={() => {
-              // Reset zoom & fit
-              canvasRef.current?.fitCanvas?.();
-            }}
-            onOpenImageUpload={() => setIsMediaOpen(true)}
-            onToggleLayers={() => setIsLayersOpen(prev => !prev)}
-            isLayersOpen={isLayersOpen}
-            onOpenOverview={() => setIsOverviewOpen(true)}
-            onOpenExport={() => setIsExportOpen(true)}
-            onOpenSettings={() => {}}
-            saveStatus={saveStatus}
+      {/* 2. MAIN STORYBOARD WORKSPACE LAYOUT (Dedicated Sidebar + Function Panel + Center Stage) */}
+      <div className={`storyboard-workspace-container ${isSidebarCollapsed ? 'sb-sidebar-collapsed' : 'sb-sidebar-expanded'}`}>
+        {/* Mobile Backdrop for Sidebar Drawer */}
+        {isMobileDrawerOpen && (
+          <div
+            className="sb-mobile-backdrop"
+            onClick={() => setIsMobileDrawerOpen(false)}
           />
+        )}
 
-          {/* 2. THREE-PANE MAIN WORKSPACE: Left Pages | Center Canvas | Right Scene Info */}
-          <div className="sb-main-body">
-            {/* LEFT: Storyboard Page & Shot Navigation Panel */}
-            <StoryboardPagesRail
+        {/* 1. DEDICATED STORYBOARD SIDEBAR */}
+        <aside className={`storyboard-sidebar-col ${isSidebarCollapsed ? 'collapsed' : 'expanded'} ${isMobileDrawerOpen ? 'mobile-open' : ''}`}>
+          <StoryboardSidebar
+            activeFunction={activeFunction}
+            onSelectFunction={(fn) => {
+              if (fn === 'preview') {
+                setIsPreviewOpen(true);
+              } else {
+                setActiveFunction(fn);
+                setIsFunctionPanelOpen(true);
+              }
+            }}
+            isCollapsed={isSidebarCollapsed}
+            onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
+            onCloseMobile={() => setIsMobileDrawerOpen(false)}
+          />
+        </aside>
+
+        {/* 2. FUNCTION / PAGES SUB-PANEL */}
+        {isFunctionPanelOpen && (
+          <aside className={`storyboard-function-panel-col ${isMobileDrawerOpen ? 'mobile-open' : ''}`}>
+            <StoryboardFunctionPanel
+              activeFunction={activeFunction}
+              onClose={() => setIsFunctionPanelOpen(false)}
+              onSelectFunction={setActiveFunction}
               pages={pages}
               activePageId={activePage?.id}
               activeShotIndex={activeShotIndex}
+              activePage={activePage}
+              activeShot={activeShot}
+              activeMetadata={activeMetadata}
+              onChangeMetadata={handleUpdateMetadata}
               onSelectPage={(id) => {
                 setActivePageId(id);
                 setActiveShotIndex(0);
@@ -583,104 +646,219 @@ export const ScenesPage = () => {
               onDeletePage={handleDeletePage}
               onMovePage={handleMovePage}
               onRenamePage={handleRenamePage}
-            />
-
-            {/* CENTER: Large Pure White Drawing Canvas */}
-            <StoryboardCanvas
-              ref={canvasRef}
-              elements={activeElements}
-              onUpdateElements={handleUpdateElements}
-              activeTool={activeTool}
-              strokeColor={strokeColor}
-              fillColor={fillColor}
-              strokeWidth={strokeWidth}
-              strokeStyle={strokeStyle}
-              activeShape={activeShape}
-              activeLayerId={activeLayerId}
-              layers={layers}
-              aspectRatio={aspectRatio}
-              zoom={zoom}
-              setZoom={setZoom}
-              onSelectColor={(hex) => setStrokeColor(hex)}
-              onSelectionChange={() => {}}
-              onStatusChange={(info) => setSelectionInfo(info)}
-            />
-
-            {/* RIGHT: Storyboard Scene Information Panel */}
-            <SceneInfoPanel
-              metadata={activeMetadata}
-              onChangeMetadata={handleUpdateMetadata}
               onDuplicateShot={handleDuplicateShot}
+              onDeleteShot={handleDeleteShot}
+              onMoveShot={handleMoveShot}
               onClearShot={handleClearShot}
-              shotNumber={activeShotIndex + 1}
-              totalShots={activeShots.length || 1}
+              onOpenPreview={() => setIsPreviewOpen(true)}
+              onOpenOverview={() => setIsOverviewOpen(true)}
+              onOpenExport={() => setIsExportOpen(true)}
+              projectScenes={activeProject?.scenes || []}
+              projectCharacters={activeProject?.characters || []}
+            />
+          </aside>
+        )}
+
+        {/* RIGHT COLUMN: Stage (Toolbar + Canvas Area + Status Bar) */}
+        <div className="storyboard-stage-wrapper">
+          {/* Top Row: Dedicated Storyboard Toolbar */}
+          <div className="storyboard-toolbar-slot">
+            <StoryboardToolbar
+              activeTool={activeTool}
+              setActiveTool={setActiveTool}
+              brushType={brushType}
+              setBrushType={setBrushType}
+              leftClickColor={leftClickColor}
+              setLeftClickColor={setLeftClickColor}
+              rightClickColor={rightClickColor}
+              setRightClickColor={setRightClickColor}
+              strokeColor={strokeColor}
+              setStrokeColor={setStrokeColor}
+              fillColor={fillColor}
+              setFillColor={setFillColor}
+              strokeWidth={strokeWidth}
+              setStrokeWidth={setStrokeWidth}
+              strokeStyle={strokeStyle}
+              setStrokeStyle={setStrokeStyle}
+              activeShape={activeShape}
+              setActiveShape={setActiveShape}
+              aspectRatio={aspectRatio}
+              setAspectRatio={(newRatio) => {
+                setAspectRatio(newRatio);
+                commitStoryboard(pages, newRatio, false);
+              }}
+              canUndo={historyIndex > 0}
+              canRedo={historyIndex < history.length - 1}
+              onUndo={handleUndo}
+              onRedo={handleRedo}
+              onRotate={(angle) => {
+                if (angle === '90_cw') canvasRef.current?.rotateSelected?.(90);
+                else if (angle === '90_ccw') canvasRef.current?.rotateSelected?.(-90);
+                else if (angle === '180') canvasRef.current?.rotateSelected?.(180);
+                else if (angle === 'flip_h') canvasRef.current?.rotateSelected?.(180);
+              }}
+              onCrop={() => {
+                canvasRef.current?.fitCanvas?.();
+              }}
+              onOpenImageUpload={() => setIsMediaOpen(true)}
+              onToggleLayers={() => setIsLayersOpen(prev => !prev)}
+              isLayersOpen={isLayersOpen}
+              onAddLayer={handleAddLayer}
+              onDuplicateLayer={handleDuplicateLayer}
+              onDeleteLayer={() => handleDeleteLayer(activeLayerId)}
+              onBringToFront={() => canvasRef.current?.bringToFront?.()}
+              onSendToBack={() => canvasRef.current?.sendToBack?.()}
+              onOpenOverview={() => setIsOverviewOpen(true)}
+              onOpenPreview={() => setIsPreviewOpen(true)}
+              onOpenExport={() => setIsExportOpen(true)}
+              onOpenSettings={() => {}}
+              onToggleSidebarDrawer={() => setIsMobileDrawerOpen(prev => !prev)}
+              isFunctionPanelOpen={isFunctionPanelOpen}
+              onToggleFunctionPanel={() => setIsFunctionPanelOpen(prev => !prev)}
+              saveStatus={saveStatus}
             />
           </div>
 
-          {/* 3. FLOATING LAYERS PANEL */}
-          {isLayersOpen && (
-            <LayersPanel
-              layers={layers}
-              activeLayerId={activeLayerId}
-              onSelectLayer={(id) => setActiveLayerId(id)}
-              onAddLayer={handleAddLayer}
-              onDeleteLayer={handleDeleteLayer}
-              onToggleVisibility={handleToggleLayerVisibility}
-              onToggleLock={handleToggleLayerLock}
-              onReorderLayer={handleReorderLayer}
-              onRenameLayer={handleRenameLayer}
-              onClose={() => setIsLayersOpen(false)}
+          {/* Center Row: Canvas Viewport + Scene Information */}
+          <div className="storyboard-canvas-row">
+            <div className="canvas-viewport">
+              <StoryboardCanvas
+                ref={canvasRef}
+                elements={activeElements}
+                onUpdateElements={handleUpdateElements}
+                activeTool={activeTool}
+                brushType={brushType}
+                leftClickColor={leftClickColor}
+                rightClickColor={rightClickColor}
+                strokeColor={strokeColor}
+                fillColor={fillColor}
+                strokeWidth={strokeWidth}
+                strokeStyle={strokeStyle}
+                activeShape={activeShape}
+                activeLayerId={activeLayerId}
+                layers={layers}
+                aspectRatio={aspectRatio}
+                zoom={zoom}
+                setZoom={setZoom}
+                onSelectColor={(hex, target = 'left') => {
+                  if (target === 'right') {
+                    setRightClickColor(hex);
+                  } else {
+                    setLeftClickColor(hex);
+                  }
+                }}
+                onSelectionChange={() => {}}
+                onStatusChange={(info) => setSelectionInfo(info)}
+              />
+            </div>
+
+            {/* Right Scene Information Panel */}
+            {isSceneInfoOpen && (
+              <aside className="storyboard-scene-info-col">
+                <SceneInfoPanel
+                  metadata={activeMetadata}
+                  onChangeMetadata={handleUpdateMetadata}
+                  onDuplicateShot={handleDuplicateShot}
+                  onClearShot={handleClearShot}
+                  shotNumber={activeShotIndex + 1}
+                  totalShots={activeShots.length || 1}
+                />
+              </aside>
+            )}
+          </div>
+
+          {/* Bottom Row: Status Bar */}
+          <div className="storyboard-status-bar-slot">
+            <StoryboardStatusBar
+              currentPage={currentPageIndex >= 0 ? currentPageIndex + 1 : 1}
+              totalPages={pages.length || 1}
+              selectionInfo={selectionInfo}
+              canvasWidth={
+                aspectRatio === '4:3' || aspectRatio === '4:3 Standard' ? 1024 :
+                aspectRatio === '1:1' || aspectRatio === '1:1 Square' ? 800 :
+                aspectRatio === '9:16' || aspectRatio === '9:16 Vertical' ? 720 :
+                aspectRatio === '16:9' ? 1280 :
+                (typeof aspectRatio === 'string' && aspectRatio.startsWith('Custom:')) ? Number(aspectRatio.replace('Custom:', '').split('x')[0]) || 1152 :
+                1152
+              }
+              canvasHeight={
+                aspectRatio === '4:3' || aspectRatio === '4:3 Standard' ? 768 :
+                aspectRatio === '1:1' || aspectRatio === '1:1 Square' ? 800 :
+                aspectRatio === '9:16' || aspectRatio === '9:16 Vertical' ? 1280 :
+                aspectRatio === '16:9' ? 720 :
+                (typeof aspectRatio === 'string' && aspectRatio.startsWith('Custom:')) ? Number(aspectRatio.replace('Custom:', '').split('x')[1]) || 648 :
+                648
+              }
+              activeTool={activeTool}
+              zoom={zoom}
+              onZoomIn={() => canvasRef.current?.zoomIn?.()}
+              onZoomOut={() => canvasRef.current?.zoomOut?.()}
+              onFitCanvas={() => canvasRef.current?.fitCanvas?.()}
+              onResetZoom={() => canvasRef.current?.resetZoom?.()}
+              saveStatus={saveStatus}
+              isSceneInfoOpen={isSceneInfoOpen}
+              onToggleSceneInfo={() => setIsSceneInfoOpen(prev => !prev)}
             />
-          )}
-
-          {/* 4. BOTTOM STATUS BAR */}
-          <StoryboardStatusBar
-            currentPage={currentPageIndex >= 0 ? currentPageIndex + 1 : 1}
-            totalPages={pages.length || 1}
-            selectionInfo={selectionInfo}
-            canvasWidth={aspectRatio === '4:3' ? 1024 : aspectRatio === '1:1' ? 800 : aspectRatio === '16:9' ? 1280 : 1152}
-            canvasHeight={aspectRatio === '4:3' ? 768 : aspectRatio === '1:1' ? 800 : aspectRatio === '16:9' ? 720 : 648}
-            activeTool={activeTool}
-            zoom={zoom}
-            onZoomIn={() => canvasRef.current?.zoomIn?.()}
-            onZoomOut={() => canvasRef.current?.zoomOut?.()}
-            onFitCanvas={() => canvasRef.current?.fitCanvas?.()}
-            onResetZoom={() => canvasRef.current?.resetZoom?.()}
-            saveStatus={saveStatus}
-          />
-
-          {/* MODALS */}
-          <MediaLibraryModal
-            isOpen={isMediaOpen}
-            onClose={() => setIsMediaOpen(false)}
-            onSelectImage={(dataUrl) => canvasRef.current?.insertImageElement?.(dataUrl)}
-          />
-
-          <OverviewModal
-            isOpen={isOverviewOpen}
-            onClose={() => setIsOverviewOpen(false)}
-            pages={pages}
-            activePageId={activePage?.id}
-            activeShotIndex={activeShotIndex}
-            onSelectFrame={(pId, sIdx) => {
-              setActivePageId(pId);
-              setActiveShotIndex(sIdx);
-              setIsOverviewOpen(false);
-            }}
-            onDuplicatePage={handleDuplicatePage}
-            onDeletePage={handleDeletePage}
-          />
-
-          <ExportModal
-            isOpen={isExportOpen}
-            onClose={() => setIsExportOpen(false)}
-            pages={pages}
-            activePage={activePage}
-            activeShot={activeShot}
-            projectTitle={activeProject?.name || 'Script Engine Storyboard'}
-          />
-        </main>
+          </div>
+        </div>
       </div>
+
+      {/* Floating Layers Panel */}
+      {isLayersOpen && (
+        <LayersPanel
+          layers={layers}
+          activeLayerId={activeLayerId}
+          onSelectLayer={(id) => setActiveLayerId(id)}
+          onAddLayer={handleAddLayer}
+          onDeleteLayer={handleDeleteLayer}
+          onToggleVisibility={handleToggleLayerVisibility}
+          onToggleLock={handleToggleLayerLock}
+          onReorderLayer={handleReorderLayer}
+          onRenameLayer={handleRenameLayer}
+          onClose={() => setIsLayersOpen(false)}
+        />
+      )}
+
+      {/* Modals */}
+      <MediaLibraryModal
+        isOpen={isMediaOpen}
+        onClose={() => setIsMediaOpen(false)}
+        onSelectImage={(dataUrl) => canvasRef.current?.insertImageElement?.(dataUrl)}
+      />
+
+      <OverviewModal
+        isOpen={isOverviewOpen}
+        onClose={() => setIsOverviewOpen(false)}
+        pages={pages}
+        activePageId={activePage?.id}
+        activeShotIndex={activeShotIndex}
+        onSelectFrame={(pId, sIdx) => {
+          setActivePageId(pId);
+          setActiveShotIndex(sIdx);
+          setIsOverviewOpen(false);
+        }}
+        onDuplicatePage={handleDuplicatePage}
+        onDeletePage={handleDeletePage}
+      />
+
+      <ExportModal
+        isOpen={isExportOpen}
+        onClose={() => setIsExportOpen(false)}
+        pages={pages}
+        activePage={activePage}
+        activeShot={activeShot}
+        projectTitle={activeProject?.name || 'Script Engine Storyboard'}
+      />
+
+      <StoryboardPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        pages={pages}
+        activePageId={activePage?.id}
+        activeShotIndex={activeShotIndex}
+        aspectRatio={aspectRatio}
+        projectTitle={activeProject?.name || 'Script Engine Storyboard'}
+      />
     </div>
   );
 };

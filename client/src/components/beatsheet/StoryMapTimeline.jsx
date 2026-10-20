@@ -165,13 +165,17 @@ export const StoryMapTimeline = ({
                   <button
                     className="act-collapse-toggle-btn"
                     title={isCollapsed ? 'Expand Act' : 'Collapse Act'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleCollapseAct(act.id || act.name);
+                    }}
                   >
-                    {isCollapsed ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
+                    {isCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
                   </button>
 
                   <div className="act-title-block">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span className="act-name-badge" style={{ borderColor: act.color }}>
+                    <div className="act-title-row">
+                      <span className="act-name-badge" style={{ borderColor: act.color, color: act.color }}>
                         {act.name}
                       </span>
                       <h3 className="act-heading">{act.title || 'Untitled Act'}</h3>
@@ -192,15 +196,16 @@ export const StoryMapTimeline = ({
                   </span>
 
                   <button
-                    className="control-btn mini"
+                    className="act-action-btn"
                     onClick={() => onAddBeatToPage && onAddBeatToPage(act.name, start)}
                     title={`Add beat to ${act.name}`}
                   >
-                    <Plus size={12} /> Add Beat
+                    <Plus size={12} />
+                    <span>Add Beat</span>
                   </button>
 
                   <button
-                    className="control-btn mini"
+                    className="act-action-btn settings-btn"
                     onClick={() => onEditAct && onEditAct(act)}
                     title="Edit Act Structure"
                   >

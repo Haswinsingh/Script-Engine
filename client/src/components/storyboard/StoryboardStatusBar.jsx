@@ -1,5 +1,5 @@
 import React from 'react';
-import { ZoomIn, ZoomOut, Maximize2, RotateCcw } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, RotateCcw, PanelRight } from 'lucide-react';
 
 export const StoryboardStatusBar = ({
   currentPage = 1,
@@ -13,7 +13,9 @@ export const StoryboardStatusBar = ({
   onZoomOut = () => {},
   onFitCanvas = () => {},
   onResetZoom = () => {},
-  saveStatus = 'Saved'
+  saveStatus = 'Saved',
+  isSceneInfoOpen = true,
+  onToggleSceneInfo = () => {}
 }) => {
   const formatToolName = (tool) => {
     switch (tool) {
@@ -49,7 +51,7 @@ export const StoryboardStatusBar = ({
         <span style={{ color: '#00E5FF', fontWeight: 600 }}>Tool: {formatToolName(activeTool)}</span>
       </div>
 
-      {/* Right: Zoom Controls, Fit, Save Status */}
+      {/* Right: Zoom Controls, Fit, Scene Info Toggle, Save Status */}
       <div className="sb-status-section">
         <button
           className="sb-status-btn"
@@ -87,6 +89,17 @@ export const StoryboardStatusBar = ({
         >
           <RotateCcw size={12} />
           <span>100%</span>
+        </button>
+
+        <div className="sb-status-divider" />
+
+        <button
+          className={`sb-status-btn ${isSceneInfoOpen ? 'active' : ''}`}
+          onClick={onToggleSceneInfo}
+          title={isSceneInfoOpen ? "Hide Scene Information Panel" : "Show Scene Information Panel"}
+        >
+          <PanelRight size={12} />
+          <span>Scene Info</span>
         </button>
 
         <div className="sb-status-divider" />

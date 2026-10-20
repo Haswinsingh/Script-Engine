@@ -982,7 +982,7 @@ export const ScreenplayEditor = ({
                                       el.style.height = el.scrollHeight + 'px';
                                     }
                                   }}
-                                  className="screenplay-block-textarea autogrow-editor-box"
+                                  className="screenplay-block-textarea inline-screenplay-editor"
                                   value={block.text}
                                   onChange={(e) => {
                                     e.target.style.height = 'auto';
@@ -994,24 +994,18 @@ export const ScreenplayEditor = ({
                                     setActiveBlockId(block.id);
                                   }}
                                   placeholder={block.type === 'text' ? 'Write text here...' : 'Write action here...'}
-                                  rows={1}
+                                  rows={Math.max(1, (block.text || '').split('\n').length)}
                                   spellCheck="false"
                                   style={{ 
                                     color: getElementStyle(block.type, editorMode),
                                     height: 'auto',
                                     overflow: 'hidden',
                                     resize: 'none',
-                                    border: '1px solid rgba(255, 255, 255, 0.15)',
-                                    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-                                    padding: '10px 14px',
-                                    borderRadius: '6px',
-                                    width: '100%',
-                                    outline: isFocused ? '1px solid rgba(0, 229, 255, 0.5)' : 'none',
-                                    boxShadow: isFocused ? '0 0 12px rgba(0, 229, 255, 0.1)' : 'none',
-                                    transition: 'all 0.2s ease',
-                                    marginTop: '4px',
-                                    marginBottom: '4px',
-                                    fontFamily: 'Courier Prime, Courier New, monospace'
+                                    background: 'transparent',
+                                    border: 'none',
+                                    outline: 'none',
+                                    boxShadow: 'none',
+                                    padding: 0
                                   }}
                                 />
                               );

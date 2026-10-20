@@ -1,52 +1,78 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { BackToScriptEditor } from '../common/BackToScriptEditor';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useProject } from '../../context/ProjectContext';
 import {
-  MousePointer2, Crop, RotateCw, Image as ImageIcon,
-  Pencil, Eraser, Pipette, Type, ZoomIn, ZoomOut,
-  Brush, Sparkles, ChevronDown, Minus, ArrowRight,
-  Square, Circle, Triangle, Hexagon, Star, Cloud,
-  MessageSquare, MessageCircle, PenTool, Layers,
-  Grid, Download, Settings, Undo, Redo, Copy, Check
+  ArrowLeft, Undo2, Redo2, MousePointer2, Crop, Image as ImageIcon,
+  RotateCw, Pencil, Eraser, Type, ChevronDown, Check,
+  Square, Circle, Triangle, Star, Minus, ArrowUpRight,
+  Palette, Layers, Eye, LayoutGrid, Download, Settings,
+  Sliders, Plus, Copy, Trash2, BringToFront, SendToBack,
+  SlidersHorizontal, Menu, X, Sparkles, Feather, Highlighter, Pen,
+  MoreHorizontal
 } from 'lucide-react';
 
-const PALETTE_SWATCHES = [
-  '#000000', '#FFFFFF', '#64748B', '#EF4444', '#F97316', '#F59E0B',
-  '#10B981', '#06B6D4', '#00E5FF', '#3B82F6', '#6366F1', '#A855F7',
-  '#D946EF', '#EC4899', '#78350F', '#1E293B', '#334155', '#475569'
+// Preset color swatches matching prompt requirements exactly
+const PRESET_COLORS = [
+  { name: 'Black', hex: '#000000' },
+  { name: 'Dark Gray', hex: '#1F2937' },
+  { name: 'Gray', hex: '#6B7280' },
+  { name: 'White', hex: '#FFFFFF' },
+  { name: 'Red', hex: '#EF4444' },
+  { name: 'Orange', hex: '#F97316' },
+  { name: 'Yellow', hex: '#FBBF24' },
+  { name: 'Green', hex: '#10B981' },
+  { name: 'Cyan', hex: '#00E5FF' },
+  { name: 'Blue', hex: '#3B82F6' },
+  { name: 'Purple', hex: '#8B5CF6' },
+  { name: 'Pink', hex: '#EC4899' },
+  { name: 'Brown', hex: '#78350F' }
 ];
 
-const SHAPES_LIST = [
-  { id: 'line', name: 'Line', icon: Minus },
-  { id: 'arrow', name: 'Arrow', icon: ArrowRight },
+// 7 Brush Options
+const BRUSH_OPTIONS = [
+  { id: 'pen', name: 'Pen', defaultSize: 2, icon: Pen, desc: 'Sharp, clean line' },
+  { id: 'pencil', name: 'Pencil', defaultSize: 2, icon: Pencil, desc: 'Fine sketch stroke' },
+  { id: 'marker', name: 'Marker', defaultSize: 10, icon: Highlighter, desc: 'Chisel stroke' },
+  { id: 'highlighter', name: 'Highlighter', defaultSize: 14, icon: Highlighter, desc: 'Translucent tint' },
+  { id: 'calligraphy', name: 'Calligraphy', defaultSize: 4, icon: Feather, desc: 'Variable dynamic stroke' },
+  { id: 'chalk', name: 'Chalk', defaultSize: 6, icon: Sparkles, desc: 'Textured soft edge' },
+  { id: 'airbrush', name: 'Airbrush', defaultSize: 16, icon: Sparkles, desc: 'Stippled spray' }
+];
+
+// Shapes library
+const SHAPE_OPTIONS = [
   { id: 'rect', name: 'Rectangle', icon: Square },
-  { id: 'rounded_rect', name: 'Rounded Rect', icon: Square },
+  { id: 'rounded_rect', name: 'Rounded Rectangle', icon: Square },
+  { id: 'circle', name: 'Circle', icon: Circle },
   { id: 'ellipse', name: 'Ellipse', icon: Circle },
+  { id: 'line', name: 'Line', icon: Minus },
+  { id: 'arrow', name: 'Arrow', icon: ArrowUpRight },
   { id: 'triangle', name: 'Triangle', icon: Triangle },
-  { id: 'polygon', name: 'Polygon', icon: Hexagon },
-  { id: 'diamond', name: 'Diamond', icon: Hexagon },
-  { id: 'hexagon', name: 'Hexagon', icon: Hexagon },
-  { id: 'star', name: 'Star', icon: Star },
-  { id: 'cloud', name: 'Cloud', icon: Cloud },
-  { id: 'speech_bubble', name: 'Speech Bubble', icon: MessageSquare },
-  { id: 'callout', name: 'Callout', icon: MessageCircle },
-  { id: 'freeform', name: 'Freeform', icon: PenTool }
+  { id: 'diamond', name: 'Diamond', icon: Square },
+  { id: 'star', name: 'Star', icon: Star }
 ];
 
-const BRUSH_PRESETS = [
-  { id: 'pencil', name: 'Pencil', size: 2, icon: Pencil },
-  { id: 'brush', name: 'Oil Brush', size: 6, icon: Brush },
-  { id: 'calligraphy', name: 'Calligraphy', size: 4, icon: PenTool },
-  { id: 'airbrush', name: 'Airbrush', size: 14, icon: Sparkles },
-  { id: 'crayon', name: 'Crayon', size: 8, icon: Brush },
-  { id: 'marker', name: 'Marker', size: 12, icon: Minus }
+// Aspect Ratio Options
+const ASPECT_RATIOS = [
+  { id: '16:9 Cinematic', label: '16:9', sublabel: 'Cinematic' },
+  { id: '4:3 Standard', label: '4:3', sublabel: 'Standard' },
+  { id: '1:1 Square', label: '1:1', sublabel: 'Square' },
+  { id: '9:16 Vertical', label: '9:16', sublabel: 'Vertical' },
+  { id: 'custom', label: 'Custom...', sublabel: 'User-defined' }
 ];
 
 export const StoryboardToolbar = ({
   activeTool = 'pencil',
   setActiveTool = () => {},
+  brushType = 'pencil',
+  setBrushType = () => {},
+  leftClickColor,
+  setLeftClickColor,
+  rightClickColor,
+  setRightClickColor,
   strokeColor = '#000000',
   setStrokeColor = () => {},
-  fillColor = 'none',
+  fillColor = '#ffffff',
   setFillColor = () => {},
   strokeWidth = 2,
   setStrokeWidth = () => {},
@@ -65,461 +91,1107 @@ export const StoryboardToolbar = ({
   onOpenImageUpload = () => {},
   onToggleLayers = () => {},
   isLayersOpen = false,
+  onAddLayer = () => {},
+  onDuplicateLayer = () => {},
+  onDeleteLayer = () => {},
+  onBringToFront = () => {},
+  onSendToBack = () => {},
   onOpenOverview = () => {},
+  onOpenPreview = () => {},
   onOpenExport = () => {},
   onOpenSettings = () => {},
+  onToggleSidebarDrawer = () => {},
+  isFunctionPanelOpen = true,
+  onToggleFunctionPanel = () => {},
   saveStatus = 'Saved'
 }) => {
-  const [activeColorTarget, setActiveColorTarget] = useState('stroke'); // 'stroke' (Color 1) | 'fill' (Color 2)
-  const [openDropdown, setOpenDropdown] = useState(null); // 'brushes' | 'shapes' | 'ratio' | 'rotate' | null
-  const toolbarRef = useRef(null);
+  const navigate = useNavigate();
+  const params = useParams();
+  const projectContext = useProject?.();
+  const activeProject = projectContext?.activeProject;
+  const currentProjectId = params?.projectId || activeProject?._id || 'demo';
 
-  // Close dropdowns on outside click
+  // Resolved colors: Color 1 = Left Click, Color 2 = Right Click
+  const color1 = leftClickColor !== undefined ? leftClickColor : strokeColor;
+  const color2 = rightClickColor !== undefined ? rightClickColor : fillColor;
+
+  const updateColor1 = (hex) => {
+    if (setLeftClickColor) setLeftClickColor(hex);
+    if (setStrokeColor) setStrokeColor(hex);
+  };
+
+  const updateColor2 = (hex) => {
+    if (setRightClickColor) setRightClickColor(hex);
+    if (setFillColor) setFillColor(hex);
+  };
+
+  // Active color slot: 'color1' (Color 1 - Left Click) | 'color2' (Color 2 - Right Click)
+  const [activeColorTarget, setActiveColorTarget] = useState('color1');
+  // Open dropdown name: 'brushes' | 'shapes' | 'rotate' | 'layers' | 'ratio' | 'more' | null
+  const [openDropdown, setOpenDropdown] = useState(null);
+  // Mobile drawer state
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Custom aspect ratio dialog modal state
+  const [showCustomRatioDialog, setShowCustomRatioDialog] = useState(false);
+  const [customWidth, setCustomWidth] = useState(1920);
+  const [customHeight, setCustomHeight] = useState(1080);
+
+  const toolbarRef = useRef(null);
+  const [toolbarWidth, setToolbarWidth] = useState(1400);
+
+  // ResizeObserver measuring available width strictly for responsive layout tiers
+  useEffect(() => {
+    if (!toolbarRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect) {
+          setToolbarWidth(entry.contentRect.width);
+        }
+      }
+    });
+    observer.observe(toolbarRef.current);
+    setToolbarWidth(toolbarRef.current.clientWidth || window.innerWidth);
+    return () => observer.disconnect();
+  }, []);
+
+  // Priority tiers:
+  // isWide: >= 1220px (Desktop wide / 90% / 100% / 110% zoom) -> Full toolbar, all controls visible directly
+  // isMedium: 960px <= width < 1220px (Desktop medium / 125% zoom) -> High & Medium tools visible, Low (Overview, Export) in 'More' dropdown
+  // isCompact: 700px <= width < 960px (Desktop compact / 150% zoom) -> High Priority visible, Secondary/Low in 'More'
+  // Priority tiers:
+  // isWide: >= 1260px (Desktop wide / 90% / 100% / 110% / 125% zoom) -> Full toolbar, all controls visible directly
+  // isMedium: 950px <= width < 1260px (Desktop medium / 150% zoom) -> High priority + Brushes + Colors visible, secondary in 'More'
+  // isCompact: 700px <= width < 950px (Desktop compact / 175% zoom) -> High priority visible, secondary in 'More'
+  // isMobile: < 700px (Mobile / 200% zoom) -> High priority only (Back, Undo, Redo, Select, Draw, Preview) + ☰ More drawer
+  const isMobile = toolbarWidth < 700;
+  const isCompact = toolbarWidth >= 700 && toolbarWidth < 950;
+  const isMedium = toolbarWidth >= 950 && toolbarWidth < 1260;
+  const isWide = toolbarWidth >= 1260;
+
+  // Close dropdowns on outside click or Escape key
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (toolbarRef.current && !toolbarRef.current.contains(e.target)) {
         setOpenDropdown(null);
       }
     };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setOpenDropdown(null);
+        setIsMobileMenuOpen(false);
+        setShowCustomRatioDialog(false);
+      }
+    };
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const toggleDropdown = (name) => {
-    setOpenDropdown(prev => prev === name ? null : name);
+    setOpenDropdown(prev => (prev === name ? null : name));
   };
 
-  const handleSwatchClick = (colorHex) => {
-    if (activeColorTarget === 'stroke') {
-      setStrokeColor(colorHex);
+  const handleColorPick = (hex) => {
+    if (activeColorTarget === 'color1' || activeColorTarget === 'stroke') {
+      updateColor1(hex);
     } else {
-      setFillColor(colorHex);
+      updateColor2(hex);
+    }
+  };
+
+  const handleRightColorPick = (e, hex) => {
+    e.preventDefault();
+    updateColor2(hex);
+  };
+
+  const activeColorVal = (activeColorTarget === 'color1' || activeColorTarget === 'stroke') ? color1 : color2;
+
+  // Format current aspect ratio display for toolbar badge
+  const getAspectRatioDisplay = () => {
+    if (aspectRatio.includes('Cinematic')) return { main: '16:9', sub: 'Cinematic' };
+    if (aspectRatio.includes('4:3') || aspectRatio.includes('Standard')) return { main: '4:3', sub: 'Standard' };
+    if (aspectRatio.includes('1:1') || aspectRatio.includes('Square')) return { main: '1:1', sub: 'Square' };
+    if (aspectRatio.includes('9:16') || aspectRatio.includes('Vertical')) return { main: '9:16', sub: 'Vertical' };
+    if (aspectRatio.startsWith('Custom:')) {
+      const parts = aspectRatio.replace('Custom:', '').trim();
+      return { main: 'Custom', sub: parts };
+    }
+    return { main: '16:9', sub: 'Cinematic' };
+  };
+
+  const ratioDisplay = getAspectRatioDisplay();
+
+  const handleBackToEditor = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(`/projects/${currentProjectId}/editor`);
+    }
+  };
+
+  // Find active brush name & icon
+  const currentBrushObj = BRUSH_OPTIONS.find(b => b.id === brushType) || BRUSH_OPTIONS[0];
+  const CurrentBrushIcon = currentBrushObj.icon;
+
+  // Find active shape icon
+  const currentShapeObj = SHAPE_OPTIONS.find(s => s.id === activeShape) || SHAPE_OPTIONS[0];
+  const CurrentShapeIcon = currentShapeObj.icon;
+
+  const handleCustomRatioSubmit = (e) => {
+    e.preventDefault();
+    if (customWidth > 0 && customHeight > 0) {
+      setAspectRatio(`Custom:${customWidth}x${customHeight}`);
+      setShowCustomRatioDialog(false);
+      setOpenDropdown(null);
     }
   };
 
   return (
-    <header className="sb-toolbar" ref={toolbarRef}>
-      {/* 0. BACK TO SCRIPT & HISTORY */}
-      <div className="sb-toolbar-section">
-        <BackToScriptEditor />
-        <div className="sb-toolbar-divider" />
+    <header className="sb-cinematic-toolbar" ref={toolbarRef}>
+      {/* =========================================================================
+          1. HIGH PRIORITY: Back Button & History (Undo/Redo)
+          ========================================================================= */}
+      <div className="sb-toolbar-group sb-left-group">
+        {/* Toggle Storyboard Sidebar / Drawer */}
         <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Undo (Ctrl + Z)"
-          onClick={onUndo}
-          disabled={!canUndo}
+          onClick={onToggleSidebarDrawer}
+          className="sb-tool-btn sb-icon-btn sb-tooltip"
+          data-tooltip="Toggle Storyboard Navigation (Sidebar)"
+          title="Toggle Storyboard Navigation"
+          type="button"
+          aria-label="Toggle Storyboard Navigation"
         >
-          <Undo size={15} />
-        </button>
-        <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Redo (Ctrl + Y)"
-          onClick={onRedo}
-          disabled={!canRedo}
-        >
-          <Redo size={15} />
-        </button>
-      </div>
-
-      <div className="sb-toolbar-divider" />
-
-      {/* 1. SELECTION & IMAGE SECTION */}
-      <div className="sb-toolbar-section">
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'select' ? 'active' : ''}`}
-          data-tooltip="Select Tool (V)"
-          onClick={() => setActiveTool('select')}
-        >
-          <MousePointer2 size={16} />
+          <Menu size={15} />
         </button>
 
         <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'crop' ? 'active' : ''}`}
-          data-tooltip="Crop Selection / Canvas"
-          onClick={() => {
-            setActiveTool('crop');
-            onCrop();
-          }}
+          onClick={handleBackToEditor}
+          className="sb-brand-back-btn"
+          title="Return to Script Editor"
+          type="button"
         >
-          <Crop size={16} />
+          <ArrowLeft size={15} className="sb-back-icon" />
+          <span className="sb-back-text">{isCompact || isMobile ? 'Back' : 'Storyboard'}</span>
         </button>
 
-        {/* Rotate Dropdown */}
-        <div style={{ position: 'relative' }}>
+        <div className="sb-history-cluster">
           <button
-            className="sb-tool-btn sb-tooltip"
-            data-tooltip="Rotate & Flip"
-            onClick={() => toggleDropdown('rotate')}
+            className="sb-tool-btn sb-icon-btn sb-tooltip"
+            data-tooltip="Undo (Ctrl+Z)"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="Undo"
           >
-            <RotateCw size={15} />
-            <ChevronDown size={11} />
+            <Undo2 size={15} />
           </button>
-
-          {openDropdown === 'rotate' && (
-            <div className="sb-popover-panel" style={{ minWidth: 150 }}>
-              <div className="sb-popover-title">Rotate & Flip</div>
-              <button
-                className="sb-tool-btn"
-                style={{ justifyContent: 'flex-start', width: '100%' }}
-                onClick={() => { onRotate('90_cw'); setOpenDropdown(null); }}
-              >
-                Rotate 90° CW
-              </button>
-              <button
-                className="sb-tool-btn"
-                style={{ justifyContent: 'flex-start', width: '100%' }}
-                onClick={() => { onRotate('90_ccw'); setOpenDropdown(null); }}
-              >
-                Rotate 90° CCW
-              </button>
-              <button
-                className="sb-tool-btn"
-                style={{ justifyContent: 'flex-start', width: '100%' }}
-                onClick={() => { onRotate('180'); setOpenDropdown(null); }}
-              >
-                Rotate 180°
-              </button>
-              <button
-                className="sb-tool-btn"
-                style={{ justifyContent: 'flex-start', width: '100%' }}
-                onClick={() => { onRotate('flip_h'); setOpenDropdown(null); }}
-              >
-                Flip Horizontal
-              </button>
-              <button
-                className="sb-tool-btn"
-                style={{ justifyContent: 'flex-start', width: '100%' }}
-                onClick={() => { onRotate('flip_v'); setOpenDropdown(null); }}
-              >
-                Flip Vertical
-              </button>
-            </div>
-          )}
+          <button
+            className="sb-tool-btn sb-icon-btn sb-tooltip"
+            data-tooltip="Redo (Ctrl+Y)"
+            onClick={onRedo}
+            disabled={!canRedo}
+            aria-label="Redo"
+          >
+            <Redo2 size={15} />
+          </button>
         </div>
-
-        <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Import Image / Assets"
-          onClick={onOpenImageUpload}
-        >
-          <ImageIcon size={16} />
-        </button>
       </div>
 
-      <div className="sb-toolbar-divider" />
+      <div className="sb-v-divider" />
 
-      {/* 2. PRIMARY DRAWING TOOLS */}
-      <div className="sb-toolbar-section">
+      {/* =========================================================================
+          2. MAIN TOOLS: Select, Crop, Image, Rotate, Draw, Eraser, Text
+          ========================================================================= */}
+      <div className="sb-toolbar-group sb-main-tools-group">
+        {/* Select Tool - HIGH PRIORITY (Always visible) */}
         <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'pencil' ? 'active' : ''}`}
-          data-tooltip="Pencil (P)"
-          onClick={() => setActiveTool('pencil')}
+          className={`sb-tool-btn sb-icon-btn sb-tooltip ${activeTool === 'select' ? 'active' : ''}`}
+          data-tooltip="Select (V)"
+          onClick={() => setActiveTool('select')}
+          aria-label="Select Tool"
         >
-          <Pencil size={16} />
+          <MousePointer2 size={15} />
         </button>
 
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'eraser' ? 'active' : ''}`}
-          data-tooltip="Eraser (E)"
-          onClick={() => setActiveTool('eraser')}
-        >
-          <Eraser size={16} />
-        </button>
+        {/* Crop Tool - (Visible if wide) */}
+        {isWide && (
+          <button
+            className={`sb-tool-btn sb-icon-btn sb-tooltip ${activeTool === 'crop' ? 'active' : ''}`}
+            data-tooltip="Crop Canvas (C)"
+            onClick={() => {
+              setActiveTool('crop');
+              onCrop?.();
+            }}
+            aria-label="Crop Tool"
+          >
+            <Crop size={15} />
+          </button>
+        )}
 
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'eyedropper' ? 'active' : ''}`}
-          data-tooltip="Eyedropper / Color Picker (I)"
-          onClick={() => setActiveTool('eyedropper')}
-        >
-          <Pipette size={16} />
-        </button>
+        {/* Image Tool - (Visible if wide) */}
+        {isWide && (
+          <button
+            className="sb-tool-btn sb-icon-btn sb-tooltip"
+            data-tooltip="Insert Image"
+            onClick={onOpenImageUpload}
+            aria-label="Insert Image"
+          >
+            <ImageIcon size={15} />
+          </button>
+        )}
 
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'text' ? 'active' : ''}`}
-          data-tooltip="Text Tool (T)"
-          onClick={() => setActiveTool('text')}
-        >
-          <Type size={16} />
-        </button>
+        {/* Rotate Popover Button - (Visible if wide) */}
+        {isWide && (
+          <div className="sb-dropdown-wrapper">
+            <button
+              className={`sb-tool-btn sb-icon-btn sb-tooltip ${openDropdown === 'rotate' ? 'active' : ''}`}
+              data-tooltip="Rotate & Flip"
+              onClick={() => toggleDropdown('rotate')}
+              aria-label="Rotate and Flip"
+            >
+              <RotateCw size={15} />
+            </button>
 
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'zoom' ? 'active' : ''}`}
-          data-tooltip="Magnifier / Zoom Tool (Z)"
-          onClick={() => setActiveTool('zoom')}
-        >
-          <ZoomIn size={16} />
-        </button>
-      </div>
-
-      <div className="sb-toolbar-divider" />
-
-      {/* 3. BRUSHES */}
-      <div className="sb-toolbar-section" style={{ position: 'relative' }}>
-        <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'brush' ? 'active' : ''}`}
-          data-tooltip="Brushes & Stroke Presets (B)"
-          onClick={() => toggleDropdown('brushes')}
-        >
-          <Brush size={16} />
-          <span>Brushes</span>
-          <ChevronDown size={11} />
-        </button>
-
-        {openDropdown === 'brushes' && (
-          <div className="sb-popover-panel" style={{ width: 230 }}>
-            <div className="sb-popover-title">Brush Style & Size</div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-              {BRUSH_PRESETS.map((bp) => {
-                const Icon = bp.icon;
-                return (
-                  <button
-                    key={bp.id}
-                    className={`sb-shape-item-btn ${activeTool === bp.id ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTool('brush');
-                      setStrokeWidth(bp.size);
-                      setOpenDropdown(null);
-                    }}
-                  >
-                    <Icon size={16} />
-                    <span>{bp.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ marginTop: 8 }}>
-              <div className="sb-popover-title">Stroke Width ({strokeWidth}px)</div>
-              <input
-                type="range"
-                min="1"
-                max="32"
-                value={strokeWidth}
-                onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                style={{ width: '100%', accentColor: '#00E5FF' }}
-              />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#64748B' }}>
-                <span>1px</span>
-                <span>8px</span>
-                <span>16px</span>
-                <span>32px</span>
+            {openDropdown === 'rotate' && (
+              <div className="sb-dropdown-menu sb-rotate-menu animate-dropdown">
+                <div className="sb-dropdown-header">Rotate & Flip</div>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onRotate?.('90_cw'); setOpenDropdown(null); }}
+                >
+                  <RotateCw size={14} />
+                  <span>Rotate 90° Clockwise</span>
+                </button>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onRotate?.('90_ccw'); setOpenDropdown(null); }}
+                >
+                  <RotateCw size={14} style={{ transform: 'scaleX(-1)' }} />
+                  <span>Rotate 90° Counter-Clockwise</span>
+                </button>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onRotate?.('180'); setOpenDropdown(null); }}
+                >
+                  <RotateCw size={14} style={{ transform: 'rotate(180deg)' }} />
+                  <span>Rotate 180°</span>
+                </button>
+                <div className="sb-dropdown-divider" />
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onRotate?.('flip_h'); setOpenDropdown(null); }}
+                >
+                  <SlidersHorizontal size={14} />
+                  <span>Flip Horizontal</span>
+                </button>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onRotate?.('flip_v'); setOpenDropdown(null); }}
+                >
+                  <Sliders size={14} />
+                  <span>Flip Vertical</span>
+                </button>
               </div>
-            </div>
+            )}
           </div>
+        )}
+
+        {/* Draw Tool - HIGH PRIORITY (Always visible) */}
+        <button
+          className={`sb-tool-btn sb-icon-btn sb-tooltip ${activeTool === 'pencil' || activeTool === 'draw' || activeTool === 'brush' ? 'active' : ''}`}
+          data-tooltip="Draw / Brush (P)"
+          onClick={() => setActiveTool('pencil')}
+          aria-label="Draw Tool"
+        >
+          <Pencil size={15} />
+        </button>
+
+        {/* Eraser Tool - HIGH PRIORITY (Visible on desktop) */}
+        {!isMobile && (
+          <button
+            className={`sb-tool-btn sb-icon-btn sb-tooltip ${activeTool === 'eraser' ? 'active' : ''}`}
+            data-tooltip="Eraser (E)"
+            onClick={() => setActiveTool('eraser')}
+            aria-label="Eraser Tool"
+          >
+            <Eraser size={15} />
+          </button>
+        )}
+
+        {/* Text Tool - HIGH PRIORITY (Visible on desktop) */}
+        {!isMobile && (
+          <button
+            className={`sb-tool-btn sb-icon-btn sb-tooltip ${activeTool === 'text' ? 'active' : ''}`}
+            data-tooltip="Text (T)"
+            onClick={() => setActiveTool('text')}
+            aria-label="Text Tool"
+          >
+            <Type size={15} />
+          </button>
         )}
       </div>
 
-      <div className="sb-toolbar-divider" />
+      <div className="sb-v-divider" />
 
-      {/* 4. SHAPES */}
-      <div className="sb-toolbar-section" style={{ position: 'relative' }}>
+      {/* =========================================================================
+          3. BRUSHES & SHAPES DROPDOWNS
+          ========================================================================= */}
+      {!isMobile && (
+        <div className="sb-toolbar-group sb-presets-group">
+          {/* Brushes Dropdown - Always visible on desktop */}
+          <div className="sb-dropdown-wrapper">
+            <button
+              className={`sb-tool-btn sb-dropdown-btn sb-tooltip ${openDropdown === 'brushes' || activeTool === 'brush' ? 'active' : ''}`}
+              data-tooltip="Brushes Library"
+              onClick={() => toggleDropdown('brushes')}
+            >
+              <CurrentBrushIcon size={15} className="sb-accent-icon" />
+              <span className="sb-btn-label">Brushes</span>
+              <ChevronDown size={12} className={`sb-chevron ${openDropdown === 'brushes' ? 'open' : ''}`} />
+            </button>
+
+            {openDropdown === 'brushes' && (
+              <div className="sb-dropdown-menu sb-brushes-menu animate-dropdown">
+                <div className="sb-dropdown-header">Brush Style</div>
+                <div className="sb-brush-list">
+                  {BRUSH_OPTIONS.map((brush) => {
+                    const BIcon = brush.icon;
+                    const isSelected = brushType === brush.id;
+                    return (
+                      <button
+                        key={brush.id}
+                        className={`sb-brush-row-btn ${isSelected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setBrushType(brush.id);
+                          setStrokeWidth(brush.defaultSize);
+                          setActiveTool('pencil');
+                          setOpenDropdown(null);
+                        }}
+                      >
+                        <div className="sb-brush-row-left">
+                          <span className="sb-brush-icon-box">
+                            <BIcon size={14} />
+                          </span>
+                          <div className="sb-brush-row-info">
+                            <span className="sb-brush-name">{brush.name}</span>
+                            <span className="sb-brush-desc">{brush.desc}</span>
+                          </div>
+                        </div>
+                        {isSelected && <Check size={14} className="sb-selected-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Brush Thickness Slider */}
+                <div className="sb-brush-slider-footer">
+                  <div className="sb-slider-header">
+                    <span className="sb-slider-title">Brush Size</span>
+                    <span className="sb-slider-val-badge">{strokeWidth}px</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="1"
+                    max="40"
+                    value={strokeWidth}
+                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
+                    className="sb-custom-slider"
+                    aria-label="Brush Size Slider"
+                  />
+                  <div className="sb-slider-scale">
+                    <span>1px</span>
+                    <span>10px</span>
+                    <span>20px</span>
+                    <span>40px</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Shapes Dropdown - Visible if wide */}
+          {isWide && (
+            <div className="sb-dropdown-wrapper">
+              <button
+                className={`sb-tool-btn sb-dropdown-btn sb-tooltip ${openDropdown === 'shapes' || activeTool === 'shape' ? 'active' : ''}`}
+                data-tooltip="Shapes (S)"
+                onClick={() => toggleDropdown('shapes')}
+              >
+                <CurrentShapeIcon size={15} className="sb-accent-icon" />
+                <span className="sb-btn-label">Shapes</span>
+                <ChevronDown size={12} className={`sb-chevron ${openDropdown === 'shapes' ? 'open' : ''}`} />
+              </button>
+
+              {openDropdown === 'shapes' && (
+                <div className="sb-dropdown-menu sb-shapes-menu animate-dropdown">
+                  <div className="sb-dropdown-header">Vector Shapes</div>
+                  <div className="sb-shapes-grid">
+                    {SHAPE_OPTIONS.map((shp) => {
+                      const SIcon = shp.icon;
+                      const isCurrent = activeTool === 'shape' && activeShape === shp.id;
+                      return (
+                        <button
+                          key={shp.id}
+                          className={`sb-shape-grid-card ${isCurrent ? 'selected' : ''}`}
+                          onClick={() => {
+                            setActiveTool('shape');
+                            setActiveShape(shp.id);
+                            setOpenDropdown(null);
+                          }}
+                          title={shp.name}
+                        >
+                          <SIcon size={18} />
+                          <span className="sb-shape-card-label">{shp.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Stroke outline style */}
+                  <div className="sb-shape-style-footer">
+                    <div className="sb-slider-header">
+                      <span className="sb-slider-title">Outline Style</span>
+                    </div>
+                    <div className="sb-style-segmented">
+                      {['solid', 'dashed', 'dotted'].map(styleOption => (
+                        <button
+                          key={styleOption}
+                          className={`sb-segment-btn ${strokeStyle === styleOption ? 'active' : ''}`}
+                          onClick={() => setStrokeStyle(styleOption)}
+                        >
+                          {styleOption}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {!isMobile && <div className="sb-v-divider" />}
+
+      {/* =========================================================================
+          4. COLOR SECTION: Color 1 (Stroke), Color 2 (Fill), Dual-Row 8-Col Matrix
+          ========================================================================= */}
+      {!isMobile && (
+        <div className="sb-toolbar-group sb-color-section-group">
+          {/* Color 1 & Color 2 Slots */}
+          <div className="sb-color-slots">
+            <button
+              type="button"
+              className={`sb-color-slot-card ${(activeColorTarget === 'color1' || activeColorTarget === 'stroke') ? 'active' : ''}`}
+              onClick={() => setActiveColorTarget('color1')}
+              title="Color 1: Left Click (Foreground)"
+            >
+              <div
+                className="sb-color-swatch-box"
+                style={{
+                  backgroundColor: color1 === 'none' ? 'transparent' : color1,
+                  position: 'relative'
+                }}
+              >
+                {color1 === 'none' && (
+                  <div className="sb-no-fill-diagonal" />
+                )}
+              </div>
+              <span className="sb-slot-caption">Color 1</span>
+            </button>
+
+            <button
+              type="button"
+              className={`sb-color-slot-card ${(activeColorTarget === 'color2' || activeColorTarget === 'fill') ? 'active' : ''}`}
+              onClick={() => setActiveColorTarget('color2')}
+              title="Color 2: Right Click (Background)"
+            >
+              <div
+                className="sb-color-swatch-box"
+                style={{
+                  backgroundColor: color2 === 'none' ? 'transparent' : color2,
+                  position: 'relative'
+                }}
+              >
+                {color2 === 'none' && (
+                  <div className="sb-no-fill-diagonal" />
+                )}
+              </div>
+              <span className="sb-slot-caption">Color 2</span>
+            </button>
+          </div>
+
+          {/* 13 Swatches Matrix + Transparent + Custom Picker (Dual-Row 8-Column Grid) */}
+          <div className="sb-preset-swatches-grid">
+            {PRESET_COLORS.map((clr) => {
+              const isChosen = activeColorVal?.toUpperCase() === clr.hex.toUpperCase();
+              return (
+                <button
+                  key={clr.hex}
+                  type="button"
+                  className={`sb-preset-circle ${isChosen ? 'selected' : ''}`}
+                  style={{ backgroundColor: clr.hex }}
+                  onClick={() => handleColorPick(clr.hex)}
+                  onContextMenu={(e) => handleRightColorPick(e, clr.hex)}
+                  title={`${clr.name} (${clr.hex}) — Left Click: ${activeColorTarget === 'color2' ? 'Color 2' : 'Color 1'} | Right Click: Color 2`}
+                />
+              );
+            })}
+
+            {/* Transparent / No Color Button */}
+            <button
+              type="button"
+              className={`sb-preset-circle sb-transparent-circle ${activeColorVal === 'none' ? 'selected' : ''}`}
+              onClick={() => handleColorPick('none')}
+              onContextMenu={(e) => handleRightColorPick(e, 'none')}
+              title="Transparent / No Color — Left Click: Active Color | Right Click: Color 2"
+            >
+              <div className="sb-no-fill-diagonal" />
+            </button>
+
+            {/* Custom Color Eyedropper / Native Input */}
+            <label className="sb-custom-color-picker-label sb-tooltip" data-tooltip="Pick Custom Color">
+              <input
+                type="color"
+                value={activeColorVal === 'none' ? '#000000' : activeColorVal}
+                onChange={(e) => handleColorPick(e.target.value)}
+                className="sb-native-color-input"
+              />
+              <Palette size={12} className="sb-picker-icon" />
+            </label>
+          </div>
+        </div>
+      )}
+
+      {!isMobile && !isCompact && <div className="sb-v-divider" />}
+
+      {/* =========================================================================
+          5. LAYERS DROPDOWN (Visible if wide)
+          ========================================================================= */}
+      {isWide && (
+        <div className="sb-toolbar-group sb-layers-group">
+          <div className="sb-dropdown-wrapper">
+            <button
+              className={`sb-tool-btn sb-dropdown-btn sb-tooltip ${openDropdown === 'layers' || isLayersOpen ? 'active' : ''}`}
+              data-tooltip="Layers System (L)"
+              onClick={() => toggleDropdown('layers')}
+            >
+              <Layers size={15} className="sb-accent-icon" />
+              <span className="sb-btn-label">Layers</span>
+              <ChevronDown size={12} className={`sb-chevron ${openDropdown === 'layers' ? 'open' : ''}`} />
+            </button>
+
+            {openDropdown === 'layers' && (
+              <div className="sb-dropdown-menu sb-layers-menu animate-dropdown">
+                <div className="sb-dropdown-header">Layer Management</div>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onAddLayer?.(); setOpenDropdown(null); }}
+                >
+                  <Plus size={14} color="#00E5FF" />
+                  <span>Add Layer</span>
+                </button>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onDuplicateLayer?.(); setOpenDropdown(null); }}
+                >
+                  <Copy size={14} />
+                  <span>Duplicate Layer</span>
+                </button>
+                <button
+                  className="sb-dropdown-item danger"
+                  onClick={() => { onDeleteLayer?.(); setOpenDropdown(null); }}
+                >
+                  <Trash2 size={14} color="#EF4444" />
+                  <span>Delete Layer</span>
+                </button>
+
+                <div className="sb-dropdown-divider" />
+
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onBringToFront?.(); setOpenDropdown(null); }}
+                >
+                  <BringToFront size={14} />
+                  <span>Bring to Front</span>
+                </button>
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onSendToBack?.(); setOpenDropdown(null); }}
+                >
+                  <SendToBack size={14} />
+                  <span>Send to Back</span>
+                </button>
+
+                <div className="sb-dropdown-divider" />
+
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => { onToggleLayers?.(); setOpenDropdown(null); }}
+                >
+                  <Layers size={14} />
+                  <span>{isLayersOpen ? 'Hide Layers Panel' : 'Show Layers Panel'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {isWide && <div className="sb-v-divider" />}
+
+      {/* =========================================================================
+          6. ASPECT RATIO SELECTOR (Visible if wide)
+          ========================================================================= */}
+      {isWide && (
+        <div className="sb-toolbar-group sb-aspect-group">
+          <div className="sb-dropdown-wrapper">
+            <button
+              className={`sb-tool-btn sb-aspect-ratio-btn sb-tooltip ${openDropdown === 'ratio' ? 'active' : ''}`}
+              data-tooltip="Aspect Ratio"
+              onClick={() => toggleDropdown('ratio')}
+            >
+              <div className="sb-aspect-badge-content">
+                <span className="sb-aspect-main">{ratioDisplay.main}</span>
+                <span className="sb-aspect-sub">{ratioDisplay.sub}</span>
+              </div>
+              <ChevronDown size={12} className={`sb-chevron ${openDropdown === 'ratio' ? 'open' : ''}`} />
+            </button>
+
+            {openDropdown === 'ratio' && (
+              <div className="sb-dropdown-menu sb-ratio-menu animate-dropdown">
+                <div className="sb-dropdown-header">Canvas Aspect Ratio</div>
+                {ASPECT_RATIOS.map((item) => {
+                  const isSelected = item.id === 'custom'
+                    ? aspectRatio.startsWith('Custom:')
+                    : aspectRatio === item.id;
+
+                  return (
+                    <button
+                      key={item.id}
+                      className={`sb-dropdown-item sb-ratio-row ${isSelected ? 'selected' : ''}`}
+                      onClick={() => {
+                        if (item.id === 'custom') {
+                          setShowCustomRatioDialog(true);
+                        } else {
+                          setAspectRatio(item.id);
+                          setOpenDropdown(null);
+                        }
+                      }}
+                    >
+                      <div className="sb-ratio-item-title">
+                        <span className="sb-ratio-label">{item.label}</span>
+                        <span className="sb-ratio-sublabel">{item.sublabel}</span>
+                      </div>
+                      {isSelected && <Check size={14} className="sb-selected-check" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Flexible Spacer pushing right-side actions to the end */}
+      <div className="sb-toolbar-flex-spacer" />
+
+      {/* =========================================================================
+          7. RIGHT SECTION: Preview (High Priority), Overview, Export, More Menu
+          ========================================================================= */}
+      <div className="sb-toolbar-group sb-right-actions-group">
+        {/* Preview Button - HIGH PRIORITY (Always visible) */}
         <button
-          className={`sb-tool-btn sb-tooltip ${activeTool === 'shape' ? 'active' : ''}`}
-          data-tooltip="Shape Library"
-          onClick={() => toggleDropdown('shapes')}
+          className="sb-tool-btn sb-action-pill-btn preview sb-tooltip"
+          data-tooltip="Preview Storyboard (Animatic Playback)"
+          onClick={onOpenPreview}
         >
-          <Square size={16} />
-          <span>Shapes</span>
-          <ChevronDown size={11} />
+          <Eye size={15} />
+          <span className="sb-action-btn-text">Preview</span>
         </button>
 
-        {openDropdown === 'shapes' && (
-          <div className="sb-popover-panel" style={{ width: 260 }}>
-            <div className="sb-popover-title">Shape Library</div>
-            <div className="sb-shapes-grid">
-              {SHAPES_LIST.map((shape) => {
-                const ShapeIcon = shape.icon;
-                const isCurrent = activeTool === 'shape' && activeShape === shape.id;
-                return (
-                  <button
-                    key={shape.id}
-                    className={`sb-shape-item-btn ${isCurrent ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTool('shape');
-                      setActiveShape(shape.id);
-                      setOpenDropdown(null);
-                    }}
-                    title={shape.name}
-                  >
-                    <ShapeIcon size={15} />
-                    <span>{shape.name}</span>
-                  </button>
-                );
-              })}
+        {/* Overview Button - LOW PRIORITY (Visible on wide screen) */}
+        {isWide && (
+          <button
+            className="sb-tool-btn sb-action-pill-btn sb-tooltip"
+            data-tooltip="Sequence Overview / All Boards"
+            onClick={onOpenOverview}
+          >
+            <LayoutGrid size={15} />
+            <span className="sb-action-btn-text">Overview</span>
+          </button>
+        )}
+
+        {/* Export Button - LOW PRIORITY (Visible on wide screen) */}
+        {isWide && (
+          <button
+            className="sb-tool-btn sb-icon-btn sb-tooltip"
+            data-tooltip="Export PDF / PNG / ZIP"
+            onClick={onOpenExport}
+            aria-label="Export Storyboard"
+          >
+            <Download size={15} />
+          </button>
+        )}
+
+        {/* Autosave Status Indicator - Visible on desktop */}
+        {!isMobile && (
+          <div className="sb-status-save-container" title={`Save state: ${saveStatus}`}>
+            <span className={`sb-status-save-dot ${saveStatus === 'Saving...' ? 'saving' : ''}`} />
+            <span className="sb-status-save-label">{saveStatus}</span>
+          </div>
+        )}
+
+        {/* "••• More" dropdown for medium and compact widths */}
+        {(isMedium || isCompact) && (
+          <div className="sb-dropdown-wrapper">
+            <button
+              className={`sb-tool-btn sb-icon-btn sb-tooltip ${openDropdown === 'more' ? 'active' : ''}`}
+              data-tooltip="More Tools"
+              onClick={() => toggleDropdown('more')}
+              aria-label="More Options"
+            >
+              <MoreHorizontal size={16} />
+            </button>
+
+            {openDropdown === 'more' && (
+              <div className="sb-dropdown-menu sb-more-menu align-right animate-dropdown">
+                <div className="sb-dropdown-header">Additional Tools</div>
+
+                {!isWide && (
+                  <>
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => {
+                        setActiveTool('crop');
+                        onCrop?.();
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <Crop size={14} />
+                      <span>Crop Canvas</span>
+                    </button>
+
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => {
+                        onOpenImageUpload?.();
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <ImageIcon size={14} />
+                      <span>Insert Image</span>
+                    </button>
+
+                    <div className="sb-dropdown-divider" />
+                    <div className="sb-dropdown-header">Rotate & Flip</div>
+
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => { onRotate?.('90_cw'); setOpenDropdown(null); }}
+                    >
+                      <RotateCw size={14} />
+                      <span>Rotate 90° CW</span>
+                    </button>
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => { onRotate?.('flip_h'); setOpenDropdown(null); }}
+                    >
+                      <SlidersHorizontal size={14} />
+                      <span>Flip Horizontal</span>
+                    </button>
+
+                    <div className="sb-dropdown-divider" />
+                    <div className="sb-dropdown-header">Shapes</div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, padding: '4px 6px' }}>
+                      {SHAPE_OPTIONS.slice(0, 8).map(s => {
+                        const SIcon = s.icon;
+                        return (
+                          <button
+                            key={s.id}
+                            className={`sb-shape-grid-card ${activeShape === s.id && activeTool === 'shape' ? 'selected' : ''}`}
+                            onClick={() => {
+                              setActiveTool('shape');
+                              setActiveShape(s.id);
+                              setOpenDropdown(null);
+                            }}
+                            title={s.name}
+                            style={{ padding: '6px 4px' }}
+                          >
+                            <SIcon size={15} />
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="sb-dropdown-divider" />
+                    <div className="sb-dropdown-header">Layers & Canvas</div>
+
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => { onToggleLayers?.(); setOpenDropdown(null); }}
+                    >
+                      <Layers size={14} />
+                      <span>{isLayersOpen ? 'Hide Layers' : 'Show Layers'}</span>
+                    </button>
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => { onAddLayer?.(); setOpenDropdown(null); }}
+                    >
+                      <Plus size={14} color="#00E5FF" />
+                      <span>Add Layer</span>
+                    </button>
+                    <button
+                      className="sb-dropdown-item"
+                      onClick={() => {
+                        setShowCustomRatioDialog(true);
+                        setOpenDropdown(null);
+                      }}
+                    >
+                      <Sliders size={14} />
+                      <span>Ratio: {ratioDisplay.main} ({ratioDisplay.sub})</span>
+                    </button>
+
+                    <div className="sb-dropdown-divider" />
+                  </>
+                )}
+
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => {
+                    onOpenOverview?.();
+                    setOpenDropdown(null);
+                  }}
+                >
+                  <LayoutGrid size={14} />
+                  <span>Sequence Overview</span>
+                </button>
+
+                <button
+                  className="sb-dropdown-item"
+                  onClick={() => {
+                    onOpenExport?.();
+                    setOpenDropdown(null);
+                  }}
+                >
+                  <Download size={14} />
+                  <span>Export Storyboard</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Mobile Hamburger Menu Toggle (When width < 700px) */}
+        {isMobile && (
+          <button
+            className="sb-mobile-menu-toggle sb-tool-btn sb-icon-btn"
+            onClick={() => setIsMobileMenuOpen(prev => !prev)}
+            aria-label="Toggle Secondary Tools"
+          >
+            {isMobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        )}
+      </div>
+
+      {/* =========================================================================
+          8. MOBILE DRAWER (Activated on narrow viewports / 200% zoom)
+          ========================================================================= */}
+      {isMobileMenuOpen && (
+        <div className="sb-mobile-drawer animate-drawer">
+          <div className="sb-mobile-drawer-header">
+            <span>Storyboard Tools</span>
+            <button
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="sb-tool-btn sb-icon-btn"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="sb-mobile-drawer-content">
+            {/* Primary Drawing Tools */}
+            <div className="sb-mobile-section">
+              <span className="sb-mobile-section-title">Essential Tools</span>
+              <div className="sb-mobile-btn-grid">
+                <button
+                  className={`sb-mobile-pill ${activeTool === 'eraser' ? 'active' : ''}`}
+                  onClick={() => { setActiveTool('eraser'); setIsMobileMenuOpen(false); }}
+                >
+                  <Eraser size={14} /> Eraser
+                </button>
+                <button
+                  className={`sb-mobile-pill ${activeTool === 'text' ? 'active' : ''}`}
+                  onClick={() => { setActiveTool('text'); setIsMobileMenuOpen(false); }}
+                >
+                  <Type size={14} /> Text
+                </button>
+                <button
+                  className={`sb-mobile-pill ${activeTool === 'crop' ? 'active' : ''}`}
+                  onClick={() => { setActiveTool('crop'); onCrop?.(); setIsMobileMenuOpen(false); }}
+                >
+                  <Crop size={14} /> Crop
+                </button>
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onOpenImageUpload?.(); setIsMobileMenuOpen(false); }}
+                >
+                  <ImageIcon size={14} /> Insert Image
+                </button>
+              </div>
             </div>
 
-            <div style={{ marginTop: 6, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 8 }}>
-              <div className="sb-popover-title">Stroke Outline Style</div>
-              <div style={{ display: 'flex', gap: 4 }}>
-                {['solid', 'dashed', 'dotted'].map(st => (
+            {/* Aspect Ratio Row */}
+            <div className="sb-mobile-section">
+              <span className="sb-mobile-section-title">Aspect Ratio</span>
+              <div className="sb-mobile-btn-grid">
+                {ASPECT_RATIOS.slice(0, 4).map(r => (
                   <button
-                    key={st}
-                    className={`sb-tool-btn ${strokeStyle === st ? 'active' : ''}`}
-                    style={{ flex: 1, textTransform: 'capitalize', fontSize: '0.7rem' }}
-                    onClick={() => setStrokeStyle(st)}
+                    key={r.id}
+                    className={`sb-mobile-pill ${aspectRatio === r.id ? 'active' : ''}`}
+                    onClick={() => { setAspectRatio(r.id); setIsMobileMenuOpen(false); }}
                   >
-                    {st}
+                    {r.label}
                   </button>
                 ))}
               </div>
             </div>
-          </div>
-        )}
-      </div>
 
-      <div className="sb-toolbar-divider" />
-
-      {/* 5. COLORS (Color 1 / Color 2 + Swatches Matrix) */}
-      <div className="sb-toolbar-section sb-colors-cluster">
-        <div className="sb-color-boxes">
-          <div
-            className={`sb-color-box ${activeColorTarget === 'stroke' ? 'active' : ''}`}
-            onClick={() => setActiveColorTarget('stroke')}
-            title="Color 1: Foreground / Stroke"
-          >
-            <div className="sb-color-preview" style={{ background: strokeColor }} />
-            <span>Color 1</span>
-          </div>
-
-          <div
-            className={`sb-color-box ${activeColorTarget === 'fill' ? 'active' : ''}`}
-            onClick={() => setActiveColorTarget('fill')}
-            title="Color 2: Background / Fill"
-          >
-            <div
-              className="sb-color-preview"
-              style={{ background: fillColor === 'none' ? 'transparent' : fillColor, position: 'relative' }}
-            >
-              {fillColor === 'none' && (
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'linear-gradient(45deg, transparent 45%, #EF4444 45%, #EF4444 55%, transparent 55%)' }} />
-              )}
+            {/* Brushes Row */}
+            <div className="sb-mobile-section">
+              <span className="sb-mobile-section-title">Brushes</span>
+              <div className="sb-mobile-btn-grid">
+                {BRUSH_OPTIONS.map(b => (
+                  <button
+                    key={b.id}
+                    className={`sb-mobile-pill ${brushType === b.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setBrushType(b.id);
+                      setStrokeWidth(b.defaultSize);
+                      setActiveTool('pencil');
+                      setIsMobileMenuOpen(false);
+                    }}
+                  >
+                    {b.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <span>Color 2</span>
-          </div>
-        </div>
 
-        {/* 18 Palette Swatches */}
-        <div className="sb-swatches-matrix">
-          {PALETTE_SWATCHES.map((swatch) => (
-            <button
-              key={swatch}
-              className="sb-swatch-btn"
-              style={{ background: swatch }}
-              onClick={() => handleSwatchClick(swatch)}
-              title={swatch}
-            />
-          ))}
-        </div>
-
-        {/* Custom Color Picker input */}
-        <div className="sb-tooltip" data-tooltip="Custom Color Picker">
-          <input
-            type="color"
-            value={activeColorTarget === 'stroke' ? strokeColor : (fillColor === 'none' ? '#FFFFFF' : fillColor)}
-            onChange={(e) => handleSwatchClick(e.target.value)}
-            style={{ width: 22, height: 22, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
-          />
-        </div>
-
-        {activeColorTarget === 'fill' && (
-          <button
-            className={`sb-tool-btn ${fillColor === 'none' ? 'active' : ''}`}
-            style={{ fontSize: '0.68rem', padding: '0 4px', height: 24 }}
-            onClick={() => setFillColor('none')}
-            title="No Fill"
-          >
-            None
-          </button>
-        )}
-      </div>
-
-      <div className="sb-toolbar-divider" />
-
-      {/* 6. LAYERS BUTTON */}
-      <div className="sb-toolbar-section">
-        <button
-          className={`sb-tool-btn sb-tooltip ${isLayersOpen ? 'active' : ''}`}
-          data-tooltip="Layers Panel (L)"
-          onClick={onToggleLayers}
-        >
-          <Layers size={16} />
-          <span>Layers</span>
-        </button>
-      </div>
-
-      <div className="sb-toolbar-divider" />
-
-      {/* 7. RIGHT-SIDE PROJECT & EXPORT CONTROLS */}
-      <div className="sb-toolbar-section">
-        {/* Aspect Ratio Selector */}
-        <div style={{ position: 'relative' }}>
-          <button
-            className="sb-tool-btn sb-tooltip"
-            data-tooltip="Canvas Aspect Ratio"
-            onClick={() => toggleDropdown('ratio')}
-          >
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#00E5FF' }}>{aspectRatio}</span>
-            <ChevronDown size={11} />
-          </button>
-
-          {openDropdown === 'ratio' && (
-            <div className="sb-popover-panel" style={{ minWidth: 150 }}>
-              <div className="sb-popover-title">Aspect Ratio</div>
-              {[
-                { id: '16:9 Cinematic', label: '16:9 Cinematic' },
-                { id: '16:9', label: '16:9 Standard' },
-                { id: '4:3', label: '4:3 Classic' },
-                { id: '1:1', label: '1:1 Square' }
-              ].map(r => (
+            {/* Layers Controls */}
+            <div className="sb-mobile-section">
+              <span className="sb-mobile-section-title">Layers</span>
+              <div className="sb-mobile-btn-grid">
                 <button
-                  key={r.id}
-                  className={`sb-tool-btn ${aspectRatio === r.id ? 'active' : ''}`}
-                  style={{ justifyContent: 'space-between', width: '100%' }}
-                  onClick={() => { setAspectRatio(r.id); setOpenDropdown(null); }}
+                  className="sb-mobile-pill"
+                  onClick={() => { onAddLayer?.(); setIsMobileMenuOpen(false); }}
                 >
-                  <span>{r.label}</span>
-                  {aspectRatio === r.id && <Check size={13} color="#00E5FF" />}
+                  + Add Layer
                 </button>
-              ))}
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onToggleLayers?.(); setIsMobileMenuOpen(false); }}
+                >
+                  Toggle Layers Panel
+                </button>
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onBringToFront?.(); setIsMobileMenuOpen(false); }}
+                >
+                  Bring to Front
+                </button>
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onSendToBack?.(); setIsMobileMenuOpen(false); }}
+                >
+                  Send to Back
+                </button>
+              </div>
             </div>
-          )}
+
+            {/* Overview and Export */}
+            <div className="sb-mobile-section">
+              <span className="sb-mobile-section-title">Project Actions</span>
+              <div className="sb-mobile-btn-grid">
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onOpenOverview?.(); setIsMobileMenuOpen(false); }}
+                >
+                  Sequence Overview
+                </button>
+                <button
+                  className="sb-mobile-pill"
+                  onClick={() => { onOpenExport?.(); setIsMobileMenuOpen(false); }}
+                >
+                  Export Project
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+      )}
 
-        {/* Overview Modal */}
-        <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Sequence Overview Gallery"
-          onClick={onOpenOverview}
-        >
-          <Grid size={15} />
-          <span>Overview</span>
-        </button>
-
-        {/* Export / Download */}
-        <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Export PDF / PNG"
-          onClick={onOpenExport}
-        >
-          <Download size={15} />
-          <span>Export</span>
-        </button>
-
-        {/* Settings */}
-        <button
-          className="sb-tool-btn sb-tooltip"
-          data-tooltip="Settings & Shortcuts"
-          onClick={onOpenSettings}
-        >
-          <Settings size={15} />
-        </button>
-
-        {/* Autosave Status */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '0 6px', fontSize: '0.72rem', color: saveStatus === 'Saving...' ? '#F59E0B' : '#10B981', fontWeight: 600 }}>
-          <span className={`sb-status-save-dot ${saveStatus === 'Saving...' ? 'saving' : ''}`} />
-          <span>{saveStatus}</span>
+      {/* =========================================================================
+          9. CUSTOM ASPECT RATIO MODAL DIALOG
+          ========================================================================= */}
+      {showCustomRatioDialog && (
+        <div className="sb-modal-backdrop" onClick={() => setShowCustomRatioDialog(false)}>
+          <div className="sb-custom-ratio-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="sb-custom-ratio-header">
+              <span className="sb-custom-ratio-title">Custom Canvas Dimensions</span>
+              <button
+                className="sb-custom-ratio-close"
+                onClick={() => setShowCustomRatioDialog(false)}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <form onSubmit={handleCustomRatioSubmit} className="sb-custom-ratio-form">
+              <div className="sb-ratio-inputs-row">
+                <div className="sb-ratio-input-group">
+                  <label>Width (px)</label>
+                  <input
+                    type="number"
+                    min="320"
+                    max="3840"
+                    value={customWidth}
+                    onChange={(e) => setCustomWidth(Number(e.target.value))}
+                    required
+                  />
+                </div>
+                <span className="sb-ratio-x">×</span>
+                <div className="sb-ratio-input-group">
+                  <label>Height (px)</label>
+                  <input
+                    type="number"
+                    min="240"
+                    max="2160"
+                    value={customHeight}
+                    onChange={(e) => setCustomHeight(Number(e.target.value))}
+                    required
+                  />
+                </div>
+              </div>
+              <div className="sb-custom-ratio-actions">
+                <button
+                  type="button"
+                  className="sb-btn-secondary"
+                  onClick={() => setShowCustomRatioDialog(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="sb-btn-primary">
+                  Apply Ratio
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 };

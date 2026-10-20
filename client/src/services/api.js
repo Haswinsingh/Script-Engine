@@ -28,11 +28,24 @@ export const fetchApi = async (endpoint, options = {}) => {
       headers
     });
 
-    if (response.status === 401) {
-      // Clear token on 401 unauthorized
-      setAuthToken(null);
-      const error = new Error('Unauthorized');
-      error.status = 401;
+    // Handle non‑OK responses (including 401) uniformly
+    if (!response.ok) {
+      // Attempt to read a structured error from the server
+      let errorMessage = `API error: ${response.statusText}`;
+      try {
+        const errorData = await response.json();
+        if (errorData && errorData.message) {
+          errorMessage = errorData.message;
+        }
+      } catch (e) {
+        // ignore JSON parse errors
+      }
+      // If authentication failed, clear stored token
+      if (response.status === 401) {
+        setAuthToken(null);
+      }
+      const error = new Error(errorMessage);
+      error.status = response.status;
       throw error;
     }
 

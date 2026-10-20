@@ -49,7 +49,7 @@ export const BeatCard = ({
       <div
         className={`beat-card ${isSelected ? 'selected' : ''} ${isTimeline ? 'timeline-card' : 'brainstorm-card'}`}
         style={{
-          '--beat-accent': beat.color || '#00E5FF',
+          '--beat-accent': beat.color || '#00D9FF',
           '--zoom-scale': zoomScale
         }}
         onClick={handleCardClick}
@@ -62,7 +62,7 @@ export const BeatCard = ({
         {/* Color accent line / glow indicator */}
         <div
           className="beat-card-ribbon"
-          style={{ backgroundColor: beat.color || '#00E5FF' }}
+          style={{ backgroundColor: beat.color || '#00D9FF' }}
         />
 
         {/* Multi-page Left Resize Handle (Only in Timeline when assigned) */}
@@ -180,7 +180,7 @@ export const BeatCard = ({
 
             <button
               className="beat-hover-btn delete-btn"
-              onClick={() => onDelete && onDelete(beat)}
+              onClick={() => onDelete && onDelete(beat._id || beat.id || beat)}
               title="Delete Beat"
             >
               <Trash2 size={11} color="#EF4444" />

@@ -28,7 +28,7 @@ export const ProjectNavPanel = () => {
 
   const projectItems = [
     { label: 'Script', path: `/projects/${currentProjectId}/editor`, icon: FileCode },
-    { label: 'Beat Sheet', path: `/projects/${currentProjectId}/story`, icon: ListTree },
+    { label: 'Beat Sheet', path: `/projects/${currentProjectId}/beat-sheet`, icon: ListTree },
     { label: 'Storyboard', path: `/projects/${currentProjectId}/scenes`, icon: ImageIcon },
     { label: 'Catalog', path: `/projects/${currentProjectId}/characters`, icon: Database },
     { label: 'Cast & Crew', path: `/projects/${currentProjectId}/characters`, icon: Users }
@@ -74,7 +74,12 @@ export const ProjectNavPanel = () => {
           >
             {projectItems.map((item, index) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              const isActive =
+                location.pathname === item.path ||
+                (item.label === 'Beat Sheet' && (
+                  location.pathname.startsWith(`/projects/${currentProjectId}/beat-sheet`) ||
+                  location.pathname.startsWith(`/projects/${currentProjectId}/story`)
+                ));
 
               return (
                 <div

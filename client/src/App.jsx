@@ -32,6 +32,7 @@ import { EditorPage } from './pages/EditorPage';
 import { ScenesPage } from './pages/ScenesPage';
 import { CharactersPage } from './pages/CharactersPage';
 import { StoryPage } from './pages/StoryPage';
+import { BeatSheetPage } from './pages/BeatSheetPage';
 import { AIPage } from './pages/AIPage';
 import { NotesPage } from './pages/NotesPage';
 import { ExportPage } from './pages/ExportPage';
@@ -248,7 +249,16 @@ function AppContent() {
           path="/projects/:projectId/story"
           element={
             <ProtectedRoute>
-              <StoryPage />
+              <BeatSheetPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/projects/:projectId/beat-sheet"
+          element={
+            <ProtectedRoute>
+              <BeatSheetPage />
             </ProtectedRoute>
           }
         />
