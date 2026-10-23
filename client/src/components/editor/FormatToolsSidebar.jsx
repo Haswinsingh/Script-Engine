@@ -14,10 +14,9 @@ import {
   Music,
   Image as ImageIcon,
   Layers,
-  Columns,
-  ChevronRight,
-  ChevronLeft
+  Columns
 } from 'lucide-react';
+import { useHoverExpand } from '../../hooks/useHoverExpand';
 
 export const TOOLS = [
   { id: 'scene', altId: 'heading', label: 'Scene', shortLabel: 'Scene', icon: Clapperboard, prefix: 'INT. LOCATION - DAY', color: '#6A31DE' },
@@ -55,7 +54,17 @@ const getToolGlowStyle = (color) => {
 };
 
 export const FormatToolsSidebar = ({ activeElementType, onSelectTool }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const {
+    panelRef,
+    isExpanded,
+    isCollapsed,
+    handleMouseEnter,
+    handleMouseLeave,
+    handleFocus,
+    handleBlur,
+    handleHeaderClick
+  } = useHoverExpand({ debounceMs: 140 });
+
   const [hasScrollMore, setHasScrollMore] = useState(true);
   const scrollRef = useRef(null);
 
@@ -81,18 +90,33 @@ export const FormatToolsSidebar = ({ activeElementType, onSelectTool }) => {
   const currentActiveType = activeElementType === 'heading' ? 'scene' : activeElementType;
 
   return (
-    <aside className={`format-tools-sidebar ${isCollapsed ? 'collapsed' : 'expanded'}`}>
-      {/* Fixed Sidebar Header with Collapse / Expand Toggle */}
-      <div className="format-tools-header">
-        {!isCollapsed && <span className="format-tools-title">FORMAT TOOLS</span>}
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="format-tools-toggle-btn"
-          title={isCollapsed ? 'Expand Format Tools' : 'Collapse Format Tools'}
-          aria-label={isCollapsed ? 'Expand Format Tools' : 'Collapse Format Tools'}
-        >
-          {isCollapsed ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-        </button>
+    <aside
+      ref={panelRef}
+      className={`format-tools-sidebar ${isCollapsed ? 'collapsed' : 'expanded'}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocusCapture={handleFocus}
+      onBlurCapture={handleBlur}
+      aria-label="Format Tools"
+    >
+      {/* Fixed Sidebar Header without Arrow Toggle Button */}
+      <div
+        className="format-tools-header"
+        onClick={handleHeaderClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleHeaderClick();
+          }
+        }}
+        aria-expanded={isExpanded}
+        aria-label="Format Tools"
+      >
+        <span className="format-tools-title" title="FORMAT TOOLS">
+          FORMAT TOOLS
+        </span>
       </div>
 
       {/* Scrollable Tool Items Container */}
@@ -110,6 +134,7 @@ export const FormatToolsSidebar = ({ activeElementType, onSelectTool }) => {
                   className={`tool-tile ${isSelected ? 'active' : ''}`}
                   style={activeStyle}
                   title={tool.label}
+                  aria-label={tool.label}
                 >
                   <div className="tool-tile-icon" style={{ color: isSelected ? tool.color : undefined }}>
                     {IconComp ? <IconComp size={18} /> : <span>{tool.customEmoji}</span>}

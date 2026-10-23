@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import {
   FileCode,
@@ -11,6 +11,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
+import { useHoverExpand } from '../../hooks/useHoverExpand';
 
 export const ProjectNavPanel = () => {
   const navigate = useNavigate();
@@ -18,18 +19,21 @@ export const ProjectNavPanel = () => {
   const params = useParams();
   const { activeProject, loadProjectData } = useProject();
 
-  // Compact by default, hover-to-expand
-  const [isHovered, setIsHovered] = useState(false);
-  const [isTouchExpanded, setIsTouchExpanded] = useState(false);
+  const {
+    panelRef,
+    isExpanded,
+    isCollapsed,
+    isTouchExpanded,
+    setIsTouchExpanded,
+    handleMouseEnter,
+    handleMouseLeave,
+    handleFocus,
+    handleBlur,
+    handleHeaderClick
+  } = useHoverExpand({ debounceMs: 140 });
+
   const [isMyProjectOpen, setIsMyProjectOpen] = useState(true);
   const [isFilesMediaOpen, setIsFilesMediaOpen] = useState(true);
-
-  const panelRef = useRef(null);
-  const leaveTimerRef = useRef(null);
-
-  // Expansion state: desktop hover or touch toggle
-  const isExpanded = isHovered || isTouchExpanded;
-  const isCollapsed = !isExpanded;
 
   const currentProjectId = params.projectId || activeProject?._id || 'demo';
 
@@ -59,71 +63,6 @@ export const ProjectNavPanel = () => {
     { label: 'Files', path: `/projects/${currentProjectId}/notes`, icon: Folder },
     { label: 'Media', path: `/projects/${currentProjectId}/share`, icon: Film }
   ];
-
-  // Mouse hover expand/collapse handlers with debounce buffer
-  const handleMouseEnter = useCallback(() => {
-    if (leaveTimerRef.current) {
-      clearTimeout(leaveTimerRef.current);
-      leaveTimerRef.current = null;
-    }
-    setIsHovered(true);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    if (leaveTimerRef.current) {
-      clearTimeout(leaveTimerRef.current);
-    }
-    // 140ms debounce to prevent accidental collapsing and flickering
-    leaveTimerRef.current = setTimeout(() => {
-      setIsHovered(false);
-    }, 140);
-  }, []);
-
-  // Keyboard accessibility
-  const handleFocus = useCallback(() => {
-    if (leaveTimerRef.current) {
-      clearTimeout(leaveTimerRef.current);
-      leaveTimerRef.current = null;
-    }
-    setIsHovered(true);
-  }, []);
-
-  const handleBlur = useCallback((e) => {
-    if (panelRef.current && !panelRef.current.contains(e.relatedTarget)) {
-      setIsHovered(false);
-      setIsTouchExpanded(false);
-    }
-  }, []);
-
-  // Touch device toggle support
-  const handleHeaderClick = useCallback(() => {
-    setIsTouchExpanded((prev) => !prev);
-  }, []);
-
-  // Close touch expansion when tapping outside
-  useEffect(() => {
-    if (!isTouchExpanded) return;
-
-    const handleOutsideClick = (e) => {
-      if (panelRef.current && !panelRef.current.contains(e.target)) {
-        setIsTouchExpanded(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', handleOutsideClick);
-    return () => {
-      document.removeEventListener('pointerdown', handleOutsideClick);
-    };
-  }, [isTouchExpanded]);
-
-  // Clean up timer on unmount
-  useEffect(() => {
-    return () => {
-      if (leaveTimerRef.current) {
-        clearTimeout(leaveTimerRef.current);
-      }
-    };
-  }, []);
 
   const handleItemClick = (path) => {
     navigate(path);
