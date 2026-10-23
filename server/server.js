@@ -1,6 +1,6 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { connectDB } from './config/db.js';
 import { seedDatabase } from './seed/seedData.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
@@ -19,8 +19,6 @@ import shareRoutes from './routes/shareRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -60,15 +58,20 @@ app.use(errorHandler);
 
 // Initialize DB & Server
 const startServer = async () => {
-  await connectDB();
-  await seedDatabase();
+  try {
+    await connectDB();
+    await seedDatabase();
 
-  app.listen(PORT, () => {
-    console.log(`=================================================`);
-    console.log(`  SCRIPT ENGINE API Server running on port ${PORT}`);
-    console.log(`  Health Check: http://localhost:${PORT}/api/health`);
-    console.log(`=================================================`);
-  });
+    app.listen(PORT, () => {
+      console.log(`=================================================`);
+      console.log(`  SCRIPT ENGINE API Server running on port ${PORT}`);
+      console.log(`  Health Check: http://localhost:${PORT}/api/health`);
+      console.log(`=================================================`);
+    });
+  } catch (error) {
+    console.error('CRITICAL: Server startup failed due to database error:', error.message);
+    process.exit(1);
+  }
 };
 
 startServer();

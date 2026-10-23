@@ -24,9 +24,10 @@ export const updateProfile = async (req, res, next) => {
       if (address !== undefined) user.address = address;
       if (roles !== undefined) user.roles = roles;
       if (favoriteFilms !== undefined) user.favoriteFilms = favoriteFilms;
-      if (favoriteGenres !== undefined) user.favoriteGenres = favoriteGenres;
       await user.save();
-      return res.json({ message: 'Profile updated successfully', user });
+      const userObj = user.toObject ? user.toObject() : { ...user };
+      delete userObj.passwordHash;
+      return res.json({ message: 'Profile updated successfully', user: userObj });
     } else {
       const memUser = memoryStore.users.find((u) => u._id.toString() === userId.toString());
       if (memUser) {

@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { User } from '../models/User.js';
@@ -10,7 +11,7 @@ import { Note } from '../models/Note.js';
 import { connectDB, getDBStatus, memoryStore } from '../config/db.js';
 
 export const seedDatabase = async () => {
-  console.log('Seeding initial demo data...');
+  console.log('[Seed] Verifying demo data...');
 
   const salt = await bcrypt.genSalt(10);
   const passwordHash = await bcrypt.hash('password123', salt);
@@ -245,34 +246,43 @@ Hold your position. History is about to begin.`,
 
   if (getDBStatus()) {
     try {
-      await User.deleteMany({});
-      await Project.deleteMany({});
-      await Script.deleteMany({});
-      await Scene.deleteMany({});
-      await Character.deleteMany({});
-      await StoryBeat.deleteMany({});
-      await Note.deleteMany({});
+      // Check if demo user already exists - NEVER delete existing users or data!
+      const existingDemoUser = await User.findOne({ email: demoUser.email.toLowerCase() });
+      if (!existingDemoUser) {
+        await User.create(demoUser);
+        console.log('[Seed] Demo user created:', demoUser.email);
+      } else {
+        console.log('[Seed] Demo user already exists. Preserving all existing users.');
+      }
 
-      await User.create(demoUser);
-      await Project.create(demoProject);
-      await Script.create(demoScript);
-      await Scene.insertMany(demoScenes);
-      await Character.insertMany(demoCharacters);
-      await StoryBeat.insertMany(demoStoryBeats);
-      await Note.insertMany(demoNotes);
+      // Check if demo project already exists
+      const existingDemoProject = await Project.findById(demoProject._id);
+      if (!existingDemoProject) {
+        await Project.create(demoProject);
+        await Script.create(demoScript);
+        await Scene.insertMany(demoScenes);
+        await Character.insertMany(demoCharacters);
+        await StoryBeat.insertMany(demoStoryBeats);
+        await Note.insertMany(demoNotes);
+        console.log('[Seed] Demo project and assets initialized.');
+      } else {
+        console.log('[Seed] Demo project already exists. Preserving all existing project data.');
+      }
 
-      console.log('MongoDB Seeded successfully!');
+      console.log('[Seed] Database verification complete.');
     } catch (e) {
-      console.warn('MongoDB Seed warning:', e.message);
+      console.warn('[Seed] Seed verification warning:', e.message);
     }
   } else {
-    memoryStore.users = [demoUser];
-    memoryStore.projects = [demoProject];
-    memoryStore.scripts = [demoScript];
-    memoryStore.scenes = demoScenes;
-    memoryStore.characters = demoCharacters;
-    memoryStore.storyBeats = demoStoryBeats;
-    memoryStore.notes = demoNotes;
-    console.log('In-Memory Store Seeded successfully!');
+    if (memoryStore.users.length === 0) {
+      memoryStore.users = [demoUser];
+      memoryStore.projects = [demoProject];
+      memoryStore.scripts = [demoScript];
+      memoryStore.scenes = demoScenes;
+      memoryStore.characters = demoCharacters;
+      memoryStore.storyBeats = demoStoryBeats;
+      memoryStore.notes = demoNotes;
+      console.log('In-Memory Store initialized with demo data.');
+    }
   }
 };

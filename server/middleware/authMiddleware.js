@@ -24,11 +24,7 @@ export const protect = async (req, res, next) => {
       }
       req.user = user;
     } else {
-      const memUser = memoryStore.users.find((u) => u._id.toString() === decoded.id);
-      if (!memUser) {
-        return res.status(401).json({ message: 'User session invalid' });
-      }
-      req.user = memUser;
+      return res.status(503).json({ message: 'Database service unavailable' });
     }
 
     next();
