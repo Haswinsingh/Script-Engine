@@ -17,10 +17,13 @@ import {
   Download,
   CheckCircle,
   AlertTriangle,
-  Info
+  Info,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 import { useSidebar } from '../../context/SidebarContext';
+import { useTheme } from '../../context/ThemeContext';
 
 export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
   const navigate = useNavigate();
@@ -28,6 +31,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
   const { user, logout } = useAuth();
   const { activeProject, saveStatus } = useProject();
   const { isCollapsed, toggleSidebar, isEditorSidebarOpen, toggleEditorSidebar, isMobileOpen } = useSidebar();
+  const { theme, toggleTheme, resolvedTheme } = useTheme();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const isEditorPage = location.pathname.includes('/editor');
@@ -164,7 +168,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
               e.target.src = '/src/assets/branding/script-engine-logo.png';
             }}
           />
-          <div className="badge-text" style={{ fontFamily: 'Outfit, sans-serif', fontWeight: 800, fontSize: '1.25rem', letterSpacing: '0.04em' }}>
+          <div className="badge-text" style={{ fontFamily: 'var(--font-heading)', fontWeight: 800, fontSize: '1.25rem', letterSpacing: '0.04em' }}>
             SCRIPT <span style={{ color: '#00E5FF' }}>ENGINE</span>
           </div>
         </div>
@@ -232,6 +236,17 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
 
       {/* Right Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        {/* Quick Theme Toggle */}
+        <button
+          onClick={toggleTheme}
+          className="control-btn theme-toggle-btn"
+          title={`Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} Mode (current: ${theme})`}
+          aria-label="Toggle theme appearance"
+          style={{ width: 36, height: 36, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          {resolvedTheme === 'dark' ? <Sun size={15} color="#FBBF24" /> : <Moon size={15} color="#38BDF8" />}
+        </button>
+
         {isPublicNavPage || !user ? (
           /* Landing page view: Search and Notifications replaced with Login and Sign Up buttons */
           <>
@@ -347,16 +362,20 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
             <div style={{ position: 'relative' }}>
               <div
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
-                className="glass-pill"
+                className="clay-pill"
                 style={{
-                  width: 36,
-                  height: 36,
+                  width: 38,
+                  height: 38,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
                   overflow: 'hidden',
-                  border: '1px solid rgba(0, 229, 255, 0.4)'
+                  borderRadius: '50%',
+                  background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.9) 0%, rgba(9, 15, 30, 0.95) 100%)',
+                  border: '1.5px solid rgba(0, 229, 255, 0.45)',
+                  boxShadow: '0 4px 12px rgba(0, 229, 255, 0.2), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25)',
+                  transition: 'all 200ms ease'
                 }}
                 title={user ? user.name : 'Account Menu'}
               >
@@ -369,18 +388,22 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
 
               {showProfileMenu && (
                 <div
-                  className="glass-panel"
+                  className="clay-card"
                   style={{
                     position: 'absolute',
-                    top: 48,
+                    top: 50,
                     right: 0,
-                    width: 220,
+                    width: 230,
                     padding: '8px 0',
                     zIndex: 200,
-                    boxShadow: '0 20px 40px rgba(0,0,0,0.7)'
+                    background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.96) 0%, rgba(9, 15, 30, 0.98) 100%)',
+                    borderRadius: '16px',
+                    border: '1px solid rgba(255, 255, 255, 0.09)',
+                    boxShadow: '0 20px 48px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 4px rgba(0,0,0,0.4)',
+                    backdropFilter: 'blur(20px)'
                   }}
                 >
-                  <div style={{ padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                  <div style={{ padding: '12px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                     <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#F8FAFC' }}>{user ? user.name : 'User'}</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748B' }}>{user ? user.email : ''}</div>
                   </div>
@@ -411,7 +434,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
                   >
                     <HelpCircle size={14} /> Support & FAQ
                   </button>
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', margin: '4px 0' }} />
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)', margin: '4px 0' }} />
                   <button
                     onClick={() => {
                       setShowProfileMenu(false);

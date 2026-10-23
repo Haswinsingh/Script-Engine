@@ -396,25 +396,14 @@ export const ExportPage = () => {
           <div style={{ marginBottom: 24 }}>
             <button
               onClick={() => navigate(`/projects/${projectId}/editor`)}
-              className="cta-btn"
+              className="back-to-editor-btn"
               style={{
-                background: 'linear-gradient(90deg, #7C3AED 0%, #3B82F6 50%, #00E5FF 100%)',
-                color: '#fff',
-                border: 'none',
-                fontWeight: 600,
-                fontSize: '0.85rem',
-                padding: '8px 16px',
-                borderRadius: 8,
-                marginBottom: 16,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                boxShadow: '0 4px 15px rgba(0, 229, 255, 0.2)'
+                marginBottom: 16
               }}
             >
               <ArrowLeft size={16} /> Back to Script Editor
             </button>
-            <h1 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 8px 0', background: 'linear-gradient(90deg, #F8FAFC 0%, #00E5FF 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h1 className="glow-text-gradient" style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 8px 0' }}>
               Export & Preview Studio
             </h1>
             <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>Preview and download industry-standard formatted screenplay files.</p>
@@ -424,10 +413,10 @@ export const ExportPage = () => {
             {/* LEFT COLUMN: Export Panels (Approx 35%) */}
             <div style={{ flex: '1 1 320px', maxWidth: 450, display: 'flex', flexDirection: 'column', gap: 24, paddingRight: 8 }}>
               
-              <div className="glass-panel" style={{ padding: 24, background: '#0a0f1e', borderRadius: 12, border: '1px solid rgba(255,255,255,0.05)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
+              <div className="glass-panel" style={{ padding: 24, borderRadius: 18 }}>
                 {/* PDF Export Section */}
                 <div style={{ display: 'flex', gap: 16 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(0, 229, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00E5FF', flexShrink: 0 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.16) 0%, rgba(124, 58, 237, 0.12) 100%)', border: '1px solid rgba(0, 229, 255, 0.3)', boxShadow: '0 2px 8px rgba(0, 229, 255, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00E5FF', flexShrink: 0 }}>
                     <File size={20} />
                   </div>
                   <div style={{ flex: 1 }}>
@@ -438,13 +427,10 @@ export const ExportPage = () => {
                       <button
                         onClick={handleLoadPreview}
                         disabled={loadingPreview}
+                        className="cta-btn secondary"
                         style={{
-                          flex: 1, padding: '10px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)',
-                          color: '#fff', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                          fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                          flex: 1, padding: '10px 16px', fontSize: '0.85rem'
                         }}
-                        onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-                        onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
                       >
                         <Eye size={16} />
                         <span>{loadingPreview ? 'Loading...' : 'Preview PDF'}</span>
@@ -453,10 +439,9 @@ export const ExportPage = () => {
                       <button
                         onClick={handleExportPDF}
                         disabled={downloading}
+                        className="cta-btn primary"
                         style={{
-                          flex: 1, padding: '10px 16px', background: 'linear-gradient(90deg, #7C3AED 0%, #00E5FF 100%)', border: 'none',
-                          color: '#fff', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                          fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 15px rgba(0, 229, 255, 0.2)'
+                          flex: 1, padding: '10px 16px', fontSize: '0.85rem'
                         }}
                       >
                         <Download size={16} />
@@ -470,7 +455,7 @@ export const ExportPage = () => {
 
                 {/* TXT Export Section */}
                 <div style={{ display: 'flex', gap: 16 }}>
-                  <div style={{ width: 40, height: 40, borderRadius: 8, background: 'rgba(255, 255, 255, 0.05)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#cbd5e1', flexShrink: 0 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)', border: '1px solid rgba(255, 255, 255, 0.08)', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#cbd5e1', flexShrink: 0 }}>
                     <FileText size={20} />
                   </div>
                   <div style={{ flex: 1 }}>
@@ -480,13 +465,10 @@ export const ExportPage = () => {
                     <button 
                       onClick={handleExportTxt} 
                       disabled={downloading} 
+                      className="cta-btn secondary"
                       style={{
-                        width: '100%', padding: '10px 16px', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)',
-                        color: '#fff', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                        fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s'
+                        width: '100%', padding: '10px 16px', fontSize: '0.85rem'
                       }}
-                      onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; }}
-                      onMouseOut={(e) => { e.currentTarget.style.background = 'transparent'; }}
                     >
                       <FileText size={16} />
                       <span>Export TXT</span>

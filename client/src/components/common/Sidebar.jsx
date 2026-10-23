@@ -82,8 +82,9 @@ export const Sidebar = () => {
           minWidth: effectiveCollapsed ? '0px' : '280px',
           height: 'auto',
           minHeight: 0,
-          backgroundColor: '#070D18',
+          background: 'linear-gradient(180deg, #090F1C 0%, #060B14 100%)',
           borderRight: effectiveCollapsed ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
+          boxShadow: effectiveCollapsed ? 'none' : '4px 0 24px -4px rgba(0, 0, 0, 0.5), inset -1px 0 0 rgba(255, 255, 255, 0.04)',
           display: 'flex',
           flexDirection: 'column',
           transition: 'width 300ms cubic-bezier(0.4, 0, 0.2, 1), min-width 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease',
@@ -99,11 +100,11 @@ export const Sidebar = () => {
         <div
           style={{
             height: '64px',
-            padding: '0 16px',
+            padding: '0 18px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-start',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
             flexShrink: 0
           }}
         >
@@ -119,14 +120,14 @@ export const Sidebar = () => {
             <img
               src="/script-engine-logo.png"
               alt="Script Engine Logo"
-              style={{ width: '28px', height: '28px', objectFit: 'contain', flexShrink: 0 }}
+              style={{ width: '28px', height: '28px', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 2px 8px rgba(0,229,255,0.3))' }}
               onError={(e) => {
                 e.target.src = '/src/assets/branding/script-engine-logo.png';
               }}
             />
             <span
               style={{
-                fontFamily: 'Outfit, sans-serif',
+                fontFamily: 'var(--font-heading)',
                 fontWeight: 800,
                 fontSize: '1.1rem',
                 letterSpacing: '0.04em',
@@ -148,20 +149,23 @@ export const Sidebar = () => {
             className="create-project-btn"
             style={{
               width: '100%',
-              height: '44px',
-              borderRadius: '10px',
-              border: 'none',
-              background: 'linear-gradient(90deg, #7C3AED 0%, #3B82F6 50%, #00E5FF 100%)',
+              height: '46px',
+              borderRadius: '12px',
+              border: '1px solid rgba(255, 255, 255, 0.18)',
+              background: 'linear-gradient(135deg, #00E5FF 0%, #2196FF 50%, #7C3AED 100%)',
               color: '#FFFFFF',
               fontWeight: 700,
-              fontSize: '0.88rem',
+              fontSize: '0.9rem',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               gap: '10px',
-              boxShadow: '0 4px 16px rgba(0, 229, 255, 0.25)',
-              transition: 'all 200ms ease'
+              boxShadow: hoveredPath === 'new-project'
+                ? '0 12px 28px -4px rgba(0, 229, 255, 0.45), 0 4px 12px rgba(124, 58, 237, 0.3), inset 0 1px 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 4px 0 rgba(0, 0, 0, 0.35)'
+                : '0 6px 18px -4px rgba(0, 229, 255, 0.32), 0 2px 8px rgba(124, 58, 237, 0.2), inset 0 1px 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 4px 0 rgba(0, 0, 0, 0.35)',
+              transition: 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+              transform: hoveredPath === 'new-project' ? 'translateY(-1px)' : 'none'
             }}
           >
             <PlusCircle size={18} />
@@ -179,7 +183,7 @@ export const Sidebar = () => {
           }}
         >
           {/* Main Workspace Group */}
-          <div className="sidebar-section-header">MAIN WORKSPACE</div>
+          <div className="sidebar-section-header" style={{ fontSize: '0.72rem', letterSpacing: '0.08em', color: '#64748B', fontWeight: 700, padding: '0 8px', marginBottom: '8px' }}>MAIN WORKSPACE</div>
           {mainNav.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -198,18 +202,28 @@ export const Sidebar = () => {
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   height: '42px',
-                  borderRadius: '10px',
+                  borderRadius: '12px',
                   padding: '0 14px',
-                  marginBottom: '4px',
+                  marginBottom: '5px',
                   cursor: 'pointer',
-                  backgroundColor: isActive
-                    ? 'rgba(0, 229, 255, 0.12)'
+                  background: isActive
+                    ? 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)'
                     : isHovered
-                    ? 'rgba(255, 255, 255, 0.05)'
+                    ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)'
                     : 'transparent',
+                  border: isActive
+                    ? '1px solid rgba(0, 229, 255, 0.35)'
+                    : isHovered
+                    ? '1px solid rgba(255, 255, 255, 0.08)'
+                    : '1px solid transparent',
+                  boxShadow: isActive
+                    ? '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)'
+                    : isHovered
+                    ? '0 2px 8px rgba(0, 0, 0, 0.2)'
+                    : 'none',
                   color: isActive ? '#00E5FF' : isHovered ? '#F8FAFC' : '#94A3B8',
                   fontWeight: isActive ? 600 : 500,
-                  transition: 'background-color 150ms ease, color 150ms ease'
+                  transition: 'all 180ms ease'
                 }}
               >
                 <Icon size={18} style={{ flexShrink: 0 }} />
@@ -229,7 +243,7 @@ export const Sidebar = () => {
           })}
 
           {/* Tools & System Group */}
-          <div className="sidebar-section-header" style={{ marginTop: '16px' }}>
+          <div className="sidebar-section-header" style={{ marginTop: '16px', fontSize: '0.72rem', letterSpacing: '0.08em', color: '#64748B', fontWeight: 700, padding: '0 8px', marginBottom: '8px' }}>
             TOOLS & SYSTEM
           </div>
           {workspaceNav.map((item) => {
@@ -250,18 +264,28 @@ export const Sidebar = () => {
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   height: '42px',
-                  borderRadius: '10px',
+                  borderRadius: '12px',
                   padding: '0 14px',
-                  marginBottom: '4px',
+                  marginBottom: '5px',
                   cursor: 'pointer',
-                  backgroundColor: isActive
-                    ? 'rgba(0, 229, 255, 0.12)'
+                  background: isActive
+                    ? 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)'
                     : isHovered
-                    ? 'rgba(255, 255, 255, 0.05)'
+                    ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)'
                     : 'transparent',
+                  border: isActive
+                    ? '1px solid rgba(0, 229, 255, 0.35)'
+                    : isHovered
+                    ? '1px solid rgba(255, 255, 255, 0.08)'
+                    : '1px solid transparent',
+                  boxShadow: isActive
+                    ? '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)'
+                    : isHovered
+                    ? '0 2px 8px rgba(0, 0, 0, 0.2)'
+                    : 'none',
                   color: isActive ? '#00E5FF' : isHovered ? '#F8FAFC' : '#94A3B8',
                   fontWeight: isActive ? 600 : 500,
-                  transition: 'background-color 150ms ease, color 150ms ease'
+                  transition: 'all 180ms ease'
                 }}
               >
                 <Icon size={18} style={{ flexShrink: 0 }} />
@@ -281,7 +305,7 @@ export const Sidebar = () => {
           })}
 
           {/* Account & Support Group */}
-          <div className="sidebar-section-header" style={{ marginTop: '16px' }}>
+          <div className="sidebar-section-header" style={{ marginTop: '16px', fontSize: '0.72rem', letterSpacing: '0.08em', color: '#64748B', fontWeight: 700, padding: '0 8px', marginBottom: '8px' }}>
             ACCOUNT & SUPPORT
           </div>
           {accountNav.map((item) => {
@@ -302,18 +326,28 @@ export const Sidebar = () => {
                   alignItems: 'center',
                   justifyContent: 'flex-start',
                   height: '42px',
-                  borderRadius: '10px',
+                  borderRadius: '12px',
                   padding: '0 14px',
-                  marginBottom: '4px',
+                  marginBottom: '5px',
                   cursor: 'pointer',
-                  backgroundColor: isActive
-                    ? 'rgba(0, 229, 255, 0.12)'
+                  background: isActive
+                    ? 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)'
                     : isHovered
-                    ? 'rgba(255, 255, 255, 0.05)'
+                    ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)'
                     : 'transparent',
+                  border: isActive
+                    ? '1px solid rgba(0, 229, 255, 0.35)'
+                    : isHovered
+                    ? '1px solid rgba(255, 255, 255, 0.08)'
+                    : '1px solid transparent',
+                  boxShadow: isActive
+                    ? '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)'
+                    : isHovered
+                    ? '0 2px 8px rgba(0, 0, 0, 0.2)'
+                    : 'none',
                   color: isActive ? '#00E5FF' : isHovered ? '#F8FAFC' : '#94A3B8',
                   fontWeight: isActive ? 600 : 500,
-                  transition: 'background-color 150ms ease, color 150ms ease'
+                  transition: 'all 180ms ease'
                 }}
               >
                 <Icon size={18} style={{ flexShrink: 0 }} />
@@ -336,27 +370,37 @@ export const Sidebar = () => {
         {/* Footer Brand Card */}
         <div
           style={{
-            padding: '16px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            padding: '14px 16px',
+            borderTop: '1px solid rgba(255, 255, 255, 0.07)',
             flexShrink: 0
           }}
         >
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              color: '#00E5FF',
-              fontWeight: 700,
-              fontSize: '0.85rem'
+              padding: '12px 14px',
+              borderRadius: '14px',
+              background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.65) 0%, rgba(9, 15, 30, 0.85) 100%)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.1)'
             }}
           >
-            <Sparkles size={16} />
-            <span>SCRIPT ENGINE AI</span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                color: '#00E5FF',
+                fontWeight: 700,
+                fontSize: '0.85rem'
+              }}
+            >
+              <Sparkles size={16} />
+              <span>SCRIPT ENGINE AI</span>
+            </div>
+            <p style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: '4px', lineHeight: 1.4 }}>
+              Full-Stack Screenplay Engine active.
+            </p>
           </div>
-          <p style={{ fontSize: '0.75rem', color: '#94A3B8', marginTop: '4px' }}>
-            Full-Stack AI Screenplay Engine Active.
-          </p>
         </div>
       </aside>
     </>

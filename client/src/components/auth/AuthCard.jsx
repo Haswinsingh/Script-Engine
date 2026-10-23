@@ -28,19 +28,19 @@ export const AuthCard = ({ children, title, subtitle, logoSrc = '/script-engine-
         }}
       />
 
-      {/* Glassmorphism Control Panel Container */}
+      {/* Claymorphism Control Panel Container */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
         style={{
-          backgroundColor: 'rgba(8, 12, 25, 0.82)',
+          background: 'linear-gradient(145deg, rgba(14, 22, 42, 0.94) 0%, rgba(7, 12, 24, 0.98) 100%)',
           backdropFilter: 'blur(24px)',
           WebkitBackdropFilter: 'blur(24px)',
-          border: '1px solid rgba(255, 255, 255, 0.10)',
-          borderRadius: '24px',
+          border: '1px solid rgba(255, 255, 255, 0.09)',
+          borderRadius: '22px',
           padding: '40px 36px',
-          boxShadow: '0 25px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12)'
+          boxShadow: '0 20px 50px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 4px 0 rgba(0, 0, 0, 0.45)'
         }}
       >
         {/* Header Section with Official 3D Logo */}
@@ -80,7 +80,7 @@ export const AuthCard = ({ children, title, subtitle, logoSrc = '/script-engine-
               fontWeight: 800,
               letterSpacing: '-0.02em',
               marginBottom: '6px',
-              fontFamily: 'Outfit, sans-serif'
+              fontFamily: 'var(--font-heading)'
             }}
           >
             {title}

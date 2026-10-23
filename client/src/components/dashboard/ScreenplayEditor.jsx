@@ -5,7 +5,7 @@ export const ScreenplayEditor = () => {
     <div className="editor-container">
       <div className="screenplay-page">
         <div style={{ textAlign: 'center', marginBottom: 40 }}>
-          <h1 style={{ fontFamily: 'Outfit', fontSize: '1.8rem', fontWeight: 800, letterSpacing: '0.1em', color: '#f8fafc' }}>
+          <h1 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.8rem', fontWeight: 700, letterSpacing: '0.05em', color: '#f8fafc' }}>
             CHRONO: THE QUANTUM INITIATIVE
           </h1>
           <p style={{ fontSize: '0.85rem', color: '#64748b', marginTop: 4 }}>

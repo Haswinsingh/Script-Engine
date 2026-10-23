@@ -110,7 +110,7 @@ export const AICopilotDrawer = ({ project, currentSceneContent, onInsertText }) 
               )}
             </div>
           </div>
-          <div style={{ fontSize: '0.8rem', color: '#e2e8f0', fontFamily: 'Fira Code, monospace', whiteSpace: 'pre-wrap', maxHeight: 250, overflowY: 'auto' }}>
+          <div style={{ fontSize: '0.8rem', color: '#e2e8f0', fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap', maxHeight: 250, overflowY: 'auto' }}>
             {aiOutput}
           </div>
         </div>

@@ -6,6 +6,7 @@ import {
   Navigate,
 } from 'react-router-dom';
 
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProjectProvider } from './context/ProjectContext';
 import { SidebarProvider } from './context/SidebarContext';
@@ -395,19 +396,15 @@ export default function App() {
         v7_relativeSplatPath: true,
       }}
     >
-      <AuthProvider>
-
-        <SidebarProvider>
-
-          <ProjectProvider>
-
-            <AppContent />
-
-          </ProjectProvider>
-
-        </SidebarProvider>
-
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <SidebarProvider>
+            <ProjectProvider>
+              <AppContent />
+            </ProjectProvider>
+          </SidebarProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </Router>
   );
 }

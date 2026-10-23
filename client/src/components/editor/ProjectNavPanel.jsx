@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import {
   FileCode,
@@ -8,8 +8,6 @@ import {
   Users,
   Folder,
   Film,
-  ChevronLeft,
-  ChevronRight,
   ChevronDown
 } from 'lucide-react';
 import { useProject } from '../../context/ProjectContext';
@@ -18,13 +16,36 @@ export const ProjectNavPanel = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const params = useParams();
-  const { activeProject } = useProject();
+  const { activeProject, loadProjectData } = useProject();
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // Compact by default, hover-to-expand
+  const [isHovered, setIsHovered] = useState(false);
+  const [isTouchExpanded, setIsTouchExpanded] = useState(false);
   const [isMyProjectOpen, setIsMyProjectOpen] = useState(true);
   const [isFilesMediaOpen, setIsFilesMediaOpen] = useState(true);
 
+  const panelRef = useRef(null);
+  const leaveTimerRef = useRef(null);
+
+  // Expansion state: desktop hover or touch toggle
+  const isExpanded = isHovered || isTouchExpanded;
+  const isCollapsed = !isExpanded;
+
   const currentProjectId = params.projectId || activeProject?._id || 'demo';
+
+  // Ensure project data is loaded for the current route
+  useEffect(() => {
+    if (params.projectId && (!activeProject || activeProject._id !== params.projectId) && loadProjectData) {
+      loadProjectData(params.projectId);
+    }
+  }, [params.projectId, activeProject?._id, loadProjectData]);
+
+  // Use respective project name in script mode
+  const isScriptMode = location.pathname.includes('/editor');
+  const projectTitle = activeProject?.title || activeProject?.titlePage?.title || activeProject?.name;
+  const headerTitle = isScriptMode
+    ? (projectTitle || 'Project')
+    : (projectTitle || 'Project Nav');
 
   const projectItems = [
     { label: 'Script', path: `/projects/${currentProjectId}/editor`, icon: FileCode },
@@ -39,19 +60,106 @@ export const ProjectNavPanel = () => {
     { label: 'Media', path: `/projects/${currentProjectId}/share`, icon: Film }
   ];
 
+  // Mouse hover expand/collapse handlers with debounce buffer
+  const handleMouseEnter = useCallback(() => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setIsHovered(true);
+  }, []);
+
+  const handleMouseLeave = useCallback(() => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+    }
+    // 140ms debounce to prevent accidental collapsing and flickering
+    leaveTimerRef.current = setTimeout(() => {
+      setIsHovered(false);
+    }, 140);
+  }, []);
+
+  // Keyboard accessibility
+  const handleFocus = useCallback(() => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    setIsHovered(true);
+  }, []);
+
+  const handleBlur = useCallback((e) => {
+    if (panelRef.current && !panelRef.current.contains(e.relatedTarget)) {
+      setIsHovered(false);
+      setIsTouchExpanded(false);
+    }
+  }, []);
+
+  // Touch device toggle support
+  const handleHeaderClick = useCallback(() => {
+    setIsTouchExpanded((prev) => !prev);
+  }, []);
+
+  // Close touch expansion when tapping outside
+  useEffect(() => {
+    if (!isTouchExpanded) return;
+
+    const handleOutsideClick = (e) => {
+      if (panelRef.current && !panelRef.current.contains(e.target)) {
+        setIsTouchExpanded(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handleOutsideClick);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutsideClick);
+    };
+  }, [isTouchExpanded]);
+
+  // Clean up timer on unmount
+  useEffect(() => {
+    return () => {
+      if (leaveTimerRef.current) {
+        clearTimeout(leaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleItemClick = (path) => {
+    navigate(path);
+    if (isTouchExpanded) {
+      setIsTouchExpanded(false);
+    }
+  };
+
   return (
-    <div className={`project-nav-panel ${isCollapsed ? 'collapsed' : 'expanded'}`}>
-      {/* Fixed Header with Toggle Control */}
-      <div className="project-nav-header">
-        <span className="project-nav-title">PROJECT NAV</span>
-        <button
-          onClick={() => setIsCollapsed(!isCollapsed)}
-          className="project-nav-toggle-btn"
-          title={isCollapsed ? 'Expand Project Navigation' : 'Collapse Project Navigation'}
-          aria-label={isCollapsed ? 'Expand Project Navigation' : 'Collapse Project Navigation'}
-        >
-          {isCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-        </button>
+    <nav
+      ref={panelRef}
+      className={`project-nav-panel ${isCollapsed ? 'collapsed' : 'expanded'}`}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
+      onFocusCapture={handleFocus}
+      onBlurCapture={handleBlur}
+      aria-label="Project Navigation"
+    >
+      {/* Fixed Header without Arrow Toggle Button */}
+      <div
+        className="project-nav-header"
+        onClick={handleHeaderClick}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleHeaderClick();
+          }
+        }}
+        aria-expanded={isExpanded}
+        aria-label={headerTitle}
+      >
+        <span className="project-nav-title" title={headerTitle}>
+          {headerTitle}
+        </span>
       </div>
 
       <div className="project-nav-scroll">
@@ -98,9 +206,19 @@ export const ProjectNavPanel = () => {
                   }}
                 >
                   <div
-                    onClick={() => navigate(item.path)}
+                    onClick={() => handleItemClick(item.path)}
                     className={`project-nav-item ${isActive ? 'active' : ''} ${isCollapsed ? 'collapsed-item' : ''}`}
                     title={isCollapsed ? item.label : undefined}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleItemClick(item.path);
+                      }
+                    }}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon size={22} className="project-nav-icon" />
                     <span className="project-nav-label">{item.label}</span>
@@ -149,9 +267,19 @@ export const ProjectNavPanel = () => {
                   }}
                 >
                   <div
-                    onClick={() => navigate(item.path)}
+                    onClick={() => handleItemClick(item.path)}
                     className={`project-nav-item ${isActive ? 'active' : ''} ${isCollapsed ? 'collapsed-item' : ''}`}
                     title={isCollapsed ? item.label : undefined}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleItemClick(item.path);
+                      }
+                    }}
+                    aria-label={item.label}
+                    aria-current={isActive ? 'page' : undefined}
                   >
                     <Icon size={22} className="project-nav-icon" />
                     <span className="project-nav-label">{item.label}</span>
@@ -169,6 +297,6 @@ export const ProjectNavPanel = () => {
           </div>
         </div>
       </div>
-    </div>
+    </nav>
   );
 };

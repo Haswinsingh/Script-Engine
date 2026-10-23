@@ -119,10 +119,10 @@ export const PremiumSelect = ({
           width: '100%',
           height: '48px',
           padding: '0 14px',
-          background: 'rgba(10, 18, 35, 0.88)',
+          background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.88) 0%, rgba(9, 15, 30, 0.94) 100%)',
           backdropFilter: 'blur(16px)',
           WebkitBackdropFilter: 'blur(16px)',
-          border: isOpen ? `1px solid ${borderFocusColor}` : '1px solid rgba(255, 255, 255, 0.14)',
+          border: isOpen ? `1px solid ${borderFocusColor}` : '1px solid rgba(255, 255, 255, 0.09)',
           borderRadius: '12px',
           color: '#F8FAFC',
           fontSize: '0.92rem',
@@ -131,7 +131,9 @@ export const PremiumSelect = ({
           alignItems: 'center',
           justifyContent: 'space-between',
           cursor: 'pointer',
-          boxShadow: isOpen ? glowShadow : '0 4px 16px rgba(0, 0, 0, 0.25)',
+          boxShadow: isOpen
+            ? glowShadow
+            : '0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.25)',
           outline: 'none',
           transition: 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)',
           position: 'relative'
@@ -172,13 +174,13 @@ export const PremiumSelect = ({
             width: '100%',
             maxHeight: '260px',
             overflowY: 'auto',
-            background: 'rgba(7, 13, 26, 0.96)',
+            background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.96) 0%, rgba(9, 15, 30, 0.98) 100%)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             border: isPurple ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(0, 229, 255, 0.4)',
-            borderRadius: '12px',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.75), 0 0 20px rgba(0, 229, 255, 0.15)',
-            padding: '6px',
+            borderRadius: '16px',
+            boxShadow: '0 20px 48px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 4px rgba(0,0,0,0.4)',
+            padding: '8px',
             margin: 0,
             listStyle: 'none',
             zIndex: 9999,
@@ -202,10 +204,10 @@ export const PremiumSelect = ({
                 onClick={() => handleSelect(opt.value)}
                 onMouseEnter={() => setHighlightedIndex(idx)}
                 style={{
-                  height: '46px',
-                  minHeight: '46px',
+                  height: '44px',
+                  minHeight: '44px',
                   padding: '0 14px',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -215,13 +217,15 @@ export const PremiumSelect = ({
                   color: isSelected ? '#FFFFFF' : '#CBD5E1',
                   background: isSelected
                     ? isPurple
-                      ? 'linear-gradient(90deg, rgba(168, 85, 247, 0.8), rgba(124, 58, 237, 0.9))'
-                      : 'linear-gradient(90deg, rgba(124, 58, 237, 0.75), rgba(0, 229, 255, 0.85))'
+                      ? 'linear-gradient(135deg, rgba(168, 85, 247, 0.9) 0%, rgba(124, 58, 237, 0.95) 100%)'
+                      : 'linear-gradient(135deg, #00E5FF 0%, #2196FF 100%)'
                     : isHighlighted
                     ? 'rgba(0, 229, 255, 0.12)'
                     : 'transparent',
                   border: isHighlighted && !isSelected ? '1px solid rgba(0, 229, 255, 0.25)' : '1px solid transparent',
-                  boxShadow: isSelected ? '0 4px 12px rgba(0, 229, 255, 0.25)' : 'none',
+                  boxShadow: isSelected
+                    ? '0 4px 14px rgba(0, 229, 255, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.35)'
+                    : 'none',
                   transition: 'all 150ms ease',
                   boxSizing: 'border-box'
                 }}

@@ -158,12 +158,12 @@ export const AIStudioPage = () => {
                   width: 80,
                   height: 80,
                   borderRadius: 24,
-                  background: 'linear-gradient(135deg, rgba(11, 21, 40, 0.95) 0%, rgba(15, 28, 52, 0.98) 100%)',
-                  border: '1px solid rgba(0, 229, 255, 0.4)',
+                  background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.92) 0%, rgba(9, 15, 30, 0.98) 100%)',
+                  border: '1px solid rgba(0, 229, 255, 0.45)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 12px 32px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 229, 255, 0.15)'
+                  boxShadow: '0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1.5px 1.5px rgba(255, 255, 255, 0.25), inset 0 -2px 4px rgba(0, 0, 0, 0.4)'
                 }}
               >
                 <Sparkles size={38} color="#00E5FF" />
@@ -179,17 +179,17 @@ export const AIStudioPage = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
-                padding: '6px 16px',
+                padding: '7px 18px',
                 borderRadius: 9999,
-                background: 'rgba(0, 229, 255, 0.08)',
-                border: '1px solid rgba(0, 229, 255, 0.3)',
+                background: 'linear-gradient(135deg, rgba(0, 229, 255, 0.14) 0%, rgba(124, 58, 237, 0.18) 100%)',
+                border: '1px solid rgba(0, 229, 255, 0.35)',
                 color: '#00E5FF',
                 fontSize: '0.8rem',
                 fontWeight: 700,
                 letterSpacing: '0.06em',
                 marginBottom: 16,
                 textTransform: 'uppercase',
-                boxShadow: '0 0 20px rgba(0, 229, 255, 0.15)'
+                boxShadow: '0 4px 14px -2px rgba(0, 229, 255, 0.2), inset 0 1px 1px 0 rgba(255, 255, 255, 0.25)'
               }}
             >
               <Wand2 size={14} />
@@ -202,9 +202,9 @@ export const AIStudioPage = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.15 }}
               style={{
-                fontFamily: "'Outfit', sans-serif",
+                fontFamily: 'var(--font-heading)',
                 fontSize: 'clamp(2.2rem, 5vw, 3.4rem)',
-                fontWeight: 900,
+                fontWeight: 700,
                 lineHeight: 1.15,
                 letterSpacing: '-0.02em',
                 color: '#F8FAFC',
@@ -251,7 +251,7 @@ export const AIStudioPage = () => {
                     transition={{ duration: 0.4, delay: 0.25 + idx * 0.1 }}
                     whileHover={{ y: -6, transition: { duration: 0.2 } }}
                     style={{
-                      background: 'rgba(11, 21, 40, 0.65)',
+                      background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.8) 0%, rgba(9, 15, 30, 0.92) 100%)',
                       backdropFilter: 'blur(16px)',
                       WebkitBackdropFilter: 'blur(16px)',
                       border: `1px solid ${card.borderColor}`,
@@ -261,7 +261,7 @@ export const AIStudioPage = () => {
                       display: 'flex',
                       flexDirection: 'column',
                       gap: 16,
-                      boxShadow: '0 10px 30px rgba(0, 0, 0, 0.4)',
+                      boxShadow: '0 12px 28px -4px rgba(0, 0, 0, 0.6), inset 0 1.5px 1.5px 0 rgba(255, 255, 255, 0.12), inset 0 -2px 4px 0 rgba(0, 0, 0, 0.45)',
                       cursor: 'default',
                       position: 'relative',
                       overflow: 'hidden'
@@ -304,7 +304,7 @@ export const AIStudioPage = () => {
                           fontWeight: 700,
                           color: '#F8FAFC',
                           marginBottom: 8,
-                          fontFamily: "'Outfit', sans-serif"
+                          fontFamily: 'var(--font-heading)'
                         }}
                       >
                         {card.title}

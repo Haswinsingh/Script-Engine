@@ -412,7 +412,7 @@ export const StoryboardCanvas = forwardRef(({
       // 13. TEXT ELEMENT
       else if (el.type === 'text') {
         if (el.id !== editingTextId) {
-          ctx.font = `${el.italic ? 'italic ' : ''}${el.bold ? 'bold ' : ''}${el.fontSize || 20}px ${el.fontFamily || 'Inter, sans-serif'}`;
+          ctx.font = `${el.italic ? 'italic ' : ''}${el.bold ? 'bold ' : ''}${el.fontSize || 20}px ${el.fontFamily || 'Geist, sans-serif'}`;
           ctx.fillStyle = el.strokeColor || '#000000';
           ctx.textBaseline = 'top';
           ctx.textAlign = el.align || 'left';
@@ -585,7 +585,7 @@ export const StoryboardCanvas = forwardRef(({
         height: 40,
         text: 'Type text here...',
         fontSize: 22,
-        fontFamily: 'Inter, sans-serif',
+        fontFamily: 'Geist, sans-serif',
         strokeColor: activeDrawColor,
         bold: false,
         italic: false,
@@ -955,7 +955,7 @@ export const StoryboardCanvas = forwardRef(({
               width: Math.max(180, primarySelected?.width || 180),
               height: Math.max(60, primarySelected?.height || 60),
               fontSize: `${primarySelected?.fontSize || 22}px`,
-              fontFamily: primarySelected?.fontFamily || 'Inter, sans-serif',
+              fontFamily: primarySelected?.fontFamily || 'Geist, sans-serif',
               color: primarySelected?.strokeColor || '#000000'
             }}
             value={editingTextVal}

@@ -151,8 +151,8 @@ export const AIStudioModal = ({ isOpen, onClose }) => {
             <h2
               style={{
                 fontSize: '1.45rem',
-                fontWeight: 800,
-                fontFamily: "'Outfit', sans-serif",
+                fontWeight: 700,
+                fontFamily: 'var(--font-heading)',
                 marginBottom: 12,
                 color: '#F8FAFC',
                 display: 'flex',

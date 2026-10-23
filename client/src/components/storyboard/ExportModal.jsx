@@ -58,7 +58,7 @@ export const ExportModal = ({
         if (el.fillColor && el.fillColor !== 'none') ctx.fill();
         ctx.stroke();
       } else if (el.type === 'text') {
-        ctx.font = `${el.italic ? 'italic ' : ''}${el.bold ? 'bold ' : ''}${el.fontSize || 20}px ${el.fontFamily || 'Inter, sans-serif'}`;
+        ctx.font = `${el.italic ? 'italic ' : ''}${el.bold ? 'bold ' : ''}${el.fontSize || 20}px ${el.fontFamily || 'Geist, sans-serif'}`;
         ctx.fillStyle = el.strokeColor || '#000000';
         ctx.textBaseline = 'top';
         ctx.fillText(el.text || '', el.x, el.y);
