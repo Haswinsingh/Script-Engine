@@ -22,6 +22,7 @@ import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/VerifyEmailPage';
 
 import { DashboardPage } from './pages/DashboardPage';
 import { RecentsPage } from './pages/RecentsPage';
@@ -156,6 +157,16 @@ function AppContent() {
         <Route
           path="/reset-password/:token"
           element={<ResetPasswordPage />}
+        />
+
+        <Route
+          path="/verify-email"
+          element={<VerifyEmailPage />}
+        />
+
+        <Route
+          path="/verify-email/:token"
+          element={<VerifyEmailPage />}
         />
 
 

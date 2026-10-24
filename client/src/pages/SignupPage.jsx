@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { User, Mail, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
+import { User, Mail, AlertCircle, CheckCircle2, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 import { AuthCard } from '../components/auth/AuthCard';
@@ -9,14 +10,18 @@ import { PremiumInput } from '../components/auth/PremiumInput';
 import { PasswordInput } from '../components/auth/PasswordInput';
 import { PasswordStrengthMeter } from '../components/auth/PasswordStrengthMeter';
 import { AuthButton } from '../components/auth/AuthButton';
+import { SocialAuthButtons } from '../components/auth/SocialAuthButtons';
 
 export const SignupPage = () => {
   const navigate = useNavigate();
   const { signup } = useAuth();
+  const { isDark } = useTheme();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [error, setError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,15 +48,35 @@ export const SignupPage = () => {
     e.preventDefault();
     setError('');
 
+    if (!name.trim()) {
+      setError('Please enter your full name');
+      return;
+    }
+
+    if (!email) {
+      setEmailError('Email address is required');
+      return;
+    }
+
     if (emailError) return;
+
+    if (!password) {
+      setError('Please create a password');
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters');
+      return;
+    }
 
     if (password !== confirmPassword) {
       setError("Passwords don't match");
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!agreeTerms) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue');
       return;
     }
 
@@ -61,7 +86,7 @@ export const SignupPage = () => {
       await signup(name, email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Signup failed. Please try again.');
+      setError(err.message || 'Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -73,19 +98,19 @@ export const SignupPage = () => {
       style={{
         minHeight: '100vh',
         width: '100%',
-        backgroundColor: '#05060A',
+        backgroundColor: 'var(--bg-page)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
-        padding: '24px',
-        overflow: 'hidden'
+        padding: '24px 16px',
+        overflow: 'hidden',
+        transition: 'background-color 200ms ease'
       }}
     >
-      {/* Main Glassmorphism Auth Card */}
       <AuthCard
         title="Create Account"
-        subtitle="Start writing with SCRIPT ENGINE AI"
+        subtitle="Start writing and producing with Script Engine AI"
       >
         {error && (
           <motion.div
@@ -95,18 +120,18 @@ export const SignupPage = () => {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: '10px',
               padding: '12px 16px',
               borderRadius: '12px',
               backgroundColor: 'rgba(244, 63, 94, 0.12)',
-              border: '1px solid rgba(244, 63, 94, 0.3)',
+              border: '1px solid rgba(244, 63, 94, 0.35)',
               color: '#F43F5E',
               fontSize: '0.85rem',
               fontWeight: 500,
               marginBottom: '20px'
             }}
           >
-            <AlertCircle size={18} />
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
             <span>{error}</span>
           </motion.div>
         )}
@@ -162,7 +187,7 @@ export const SignupPage = () => {
               required
             />
 
-            {/* Password Match Success Badge */}
+            {/* Password Match Confirmation Pill */}
             {isPasswordMatch && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.8 }}
@@ -173,8 +198,8 @@ export const SignupPage = () => {
                   gap: '4px',
                   fontSize: '0.75rem',
                   color: '#10B981',
-                  marginTop: '-14px',
-                  marginBottom: '16px',
+                  marginTop: '-12px',
+                  marginBottom: '14px',
                   fontWeight: 600
                 }}
               >
@@ -184,30 +209,95 @@ export const SignupPage = () => {
             )}
           </div>
 
-          <AuthButton loading={loading}>
-            Get Started Free
+          {/* Terms & Privacy Acknowledgement */}
+          <div style={{ marginBottom: '20px' }}>
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                cursor: 'pointer',
+                userSelect: 'none',
+                color: 'var(--text-muted)',
+                fontSize: '0.8rem',
+                lineHeight: 1.4
+              }}
+            >
+              <div
+                onClick={() => setAgreeTerms(!agreeTerms)}
+                style={{
+                  width: '18px',
+                  height: '18px',
+                  borderRadius: '5px',
+                  border: agreeTerms
+                    ? '1px solid var(--checkbox-checked-border)'
+                    : '1px solid var(--checkbox-border)',
+                  backgroundColor: agreeTerms
+                    ? 'var(--checkbox-checked-bg)'
+                    : 'var(--checkbox-bg)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginTop: '1px',
+                  flexShrink: 0,
+                  transition: 'all 150ms ease'
+                }}
+              >
+                {agreeTerms && <Check size={12} color="var(--checkbox-checked-icon)" strokeWidth={3} />}
+              </div>
+              <span>
+                I agree to the{' '}
+                <a
+                  href="#terms"
+                  onClick={(e) => e.preventDefault()}
+                  style={{ color: 'var(--color-cyan)', textDecoration: 'underline' }}
+                >
+                  Terms of Service
+                </a>{' '}
+                and{' '}
+                <a
+                  href="#privacy"
+                  onClick={(e) => e.preventDefault()}
+                  style={{ color: 'var(--color-cyan)', textDecoration: 'underline' }}
+                >
+                  Privacy Policy
+                </a>.
+              </span>
+            </label>
+          </div>
+
+          <AuthButton loading={loading} disabled={loading}>
+            Create Workspace Account
           </AuthButton>
         </form>
 
+        {/* Real Google and Facebook Registration Options */}
+        <SocialAuthButtons
+          isSignUp={true}
+          onError={(msg) => setError(msg)}
+          onSuccess={() => navigate('/dashboard')}
+        />
+
+        {/* Existing Account Sign-In Link */}
         <div
           style={{
             textAlign: 'center',
-            marginTop: '24px',
+            marginTop: '20px',
             fontSize: '0.88rem',
-            color: '#94A3B8'
+            color: 'var(--text-muted)'
           }}
         >
           Already have an account?{' '}
           <Link
             to="/login"
             style={{
-              color: '#00E5FF',
+              color: 'var(--color-cyan)',
               fontWeight: 600,
               textDecoration: 'none',
               marginLeft: '4px'
             }}
-            onMouseEnter={(e) => { e.target.style.textDecoration = 'underline'; }}
-            onMouseLeave={(e) => { e.target.style.textDecoration = 'none'; }}
+            onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
           >
             Sign in
           </Link>

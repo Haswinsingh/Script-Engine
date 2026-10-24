@@ -1,99 +1,206 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import { Sun, Moon, Laptop } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
-export const AuthCard = ({ children, title, subtitle, logoSrc = '/script-engine-logo.png' }) => {
+export const AuthCard = ({
+  children,
+  title,
+  subtitle,
+  logoSrc = '/src/assets/branding/script-engine-logo.png'
+}) => {
+  const { theme, setTheme, isDark, isLight } = useTheme();
+
   return (
     <div
       style={{
         position: 'relative',
         width: '100%',
-        maxWidth: '440px',
+        maxWidth: '460px',
         margin: '0 auto',
         zIndex: 10
       }}
     >
+      {/* Top Header Floating Theme Toggle */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          marginBottom: '16px',
+          gap: '6px'
+        }}
+      >
+        <div
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            backgroundColor: isDark ? 'rgba(15, 23, 42, 0.7)' : 'rgba(255, 255, 255, 0.85)',
+            backdropFilter: 'blur(12px)',
+            border: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : '1px solid rgba(0, 0, 0, 0.08)',
+            borderRadius: '9999px',
+            padding: '3px 4px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            title="Light Theme"
+            style={{
+              background: theme === 'light' ? (isDark ? '#1E293B' : '#00E5FF') : 'transparent',
+              color: theme === 'light' ? (isDark ? '#F8FAFC' : '#05060A') : (isDark ? '#94A3B8' : '#64748B'),
+              border: 'none',
+              borderRadius: '9999px',
+              width: '28px',
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 150ms ease'
+            }}
+          >
+            <Sun size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            title="Dark Theme"
+            style={{
+              background: theme === 'dark' ? (isDark ? '#00E5FF' : '#0B1528') : 'transparent',
+              color: theme === 'dark' ? (isDark ? '#05060A' : '#F8FAFC') : (isDark ? '#94A3B8' : '#64748B'),
+              border: 'none',
+              borderRadius: '9999px',
+              width: '28px',
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 150ms ease'
+            }}
+          >
+            <Moon size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('system')}
+            title="System Default"
+            style={{
+              background: theme === 'system' ? (isDark ? '#00E5FF' : '#0B1528') : 'transparent',
+              color: theme === 'system' ? (isDark ? '#05060A' : '#F8FAFC') : (isDark ? '#94A3B8' : '#64748B'),
+              border: 'none',
+              borderRadius: '9999px',
+              width: '28px',
+              height: '28px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              transition: 'all 150ms ease'
+            }}
+          >
+            <Laptop size={14} />
+          </button>
+        </div>
+      </div>
+
       {/* Ambient Radial Glow behind the auth card */}
       <div
         style={{
           position: 'absolute',
-          top: '-40px',
-          left: '-40px',
-          right: '-40px',
-          bottom: '-40px',
-          background: 'radial-gradient(circle, rgba(0, 229, 255, 0.15) 0%, rgba(124, 58, 237, 0.12) 50%, transparent 75%)',
-          filter: 'blur(40px)',
+          top: '-30px',
+          left: '-30px',
+          right: '-30px',
+          bottom: '-30px',
+          background: isDark
+            ? 'radial-gradient(circle, rgba(0, 229, 255, 0.16) 0%, rgba(124, 58, 237, 0.12) 50%, transparent 75%)'
+            : 'radial-gradient(circle, rgba(0, 180, 216, 0.12) 0%, rgba(124, 58, 237, 0.08) 50%, transparent 75%)',
+          filter: 'blur(45px)',
           borderRadius: '50%',
           pointerEvents: 'none',
           zIndex: -1
         }}
       />
 
-      {/* Claymorphism Control Panel Container */}
+      {/* Claymorphism Container */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         style={{
-          background: 'linear-gradient(145deg, rgba(14, 22, 42, 0.94) 0%, rgba(7, 12, 24, 0.98) 100%)',
+          background: 'var(--bg-auth-card)',
           backdropFilter: 'blur(24px)',
           WebkitBackdropFilter: 'blur(24px)',
-          border: '1px solid rgba(255, 255, 255, 0.09)',
-          borderRadius: '22px',
-          padding: '40px 36px',
-          boxShadow: '0 20px 50px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.18), inset 0 -2px 4px 0 rgba(0, 0, 0, 0.45)'
+          border: '1px solid var(--border-auth-card)',
+          borderRadius: '24px',
+          padding: '36px 32px',
+          boxShadow: 'var(--shadow-auth-card)'
         }}
       >
         {/* Header Section with Official 3D Logo */}
-        <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '16px' }}>
-            {/* Soft logo glow */}
+        <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+          <div style={{ position: 'relative', display: 'inline-block', marginBottom: '14px' }}>
             <div
               style={{
                 position: 'absolute',
-                inset: -10,
-                background: 'radial-gradient(circle, rgba(0,229,255,0.4) 0%, transparent 70%)',
-                filter: 'blur(14px)',
+                inset: -8,
+                background: 'radial-gradient(circle, rgba(0,229,255,0.45) 0%, transparent 70%)',
+                filter: 'blur(12px)',
                 borderRadius: '50%'
               }}
             />
             <img
               src={logoSrc}
-              alt="Script Engine Logo"
+              alt="Script Engine"
               style={{
-                width: '64px',
-                height: '64px',
+                width: '60px',
+                height: '60px',
                 objectFit: 'contain',
                 position: 'relative',
                 zIndex: 2,
-                filter: 'drop-shadow(0 4px 16px rgba(0,229,255,0.3))'
+                filter: 'drop-shadow(0 4px 16px rgba(0,229,255,0.35))'
               }}
               onError={(e) => {
-                e.target.src = '/src/assets/branding/script-engine-logo.png';
+                e.target.src = '/script-engine-logo.png';
               }}
             />
           </div>
 
-          <h2
-            className="glow-text-gradient"
+          <h1
             style={{
-              fontSize: '1.8rem',
+              fontSize: '1.75rem',
               fontWeight: 800,
-              letterSpacing: '-0.02em',
+              letterSpacing: '-0.025em',
               marginBottom: '6px',
-              fontFamily: 'var(--font-heading)'
+              fontFamily: 'var(--font-heading)',
+              color: 'var(--text-main)',
+              background: 'linear-gradient(135deg, var(--text-main) 0%, var(--color-cyan) 60%, var(--color-purple) 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent'
             }}
           >
             {title}
-          </h2>
+          </h1>
 
           {subtitle && (
-            <p style={{ fontSize: '0.88rem', color: '#94A3B8', fontWeight: 400 }}>
+            <p
+              style={{
+                fontSize: '0.88rem',
+                color: 'var(--text-muted)',
+                fontWeight: 400,
+                lineHeight: 1.5,
+                maxWidth: '340px',
+                margin: '0 auto'
+              }}
+            >
               {subtitle}
             </p>
           )}
         </div>
 
-        {/* Card Body / Form */}
+        {/* Card Body */}
         {children}
       </motion.div>
     </div>

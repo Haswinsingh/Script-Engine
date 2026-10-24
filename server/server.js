@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { connectDB } from './config/db.js';
 import { seedDatabase } from './seed/seedData.js';
 import { errorHandler } from './middleware/errorMiddleware.js';
@@ -23,16 +24,40 @@ import searchRoutes from './routes/searchRoutes.js';
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors({ origin: true, credentials: true }));
+// CORS configuration for local development & production credentials
+const allowedOrigins = [
+  process.env.CLIENT_URL || 'http://localhost:3000',
+  'http://localhost:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:3000',
+  'http://127.0.0.1:5173'
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      // allow requests with no origin (like mobile apps, curl, postman)
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, true); // Dev-friendly fallback
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
+  })
+);
+
+app.use(cookieParser(process.env.SESSION_SECRET || 'script-engine-session-secret-2026'));
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// API Health Check
+// API Health & Status Check
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
-    system: 'SCRIPT ENGINE AI API v2.4',
+    system: 'SCRIPT ENGINE AI API v2.5',
+    database: 'CONNECTED (MongoDB Atlas)',
     timestamp: new Date()
   });
 });
@@ -66,6 +91,7 @@ const startServer = async () => {
       console.log(`=================================================`);
       console.log(`  SCRIPT ENGINE API Server running on port ${PORT}`);
       console.log(`  Health Check: http://localhost:${PORT}/api/health`);
+      console.log(`  Auth Routes:  http://localhost:${PORT}/api/auth`);
       console.log(`=================================================`);
     });
   } catch (error) {

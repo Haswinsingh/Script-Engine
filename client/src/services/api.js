@@ -2,15 +2,22 @@
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 export const getAuthToken = () => {
-  return localStorage.getItem('script_engine_token') || localStorage.getItem('token');
+  return localStorage.getItem('script_engine_token') || sessionStorage.getItem('script_engine_token') || localStorage.getItem('token');
 };
 
-export const setAuthToken = (token) => {
+export const setAuthToken = (token, rememberMe = true) => {
   if (token) {
-    localStorage.setItem('script_engine_token', token);
+    if (rememberMe) {
+      localStorage.setItem('script_engine_token', token);
+      sessionStorage.removeItem('script_engine_token');
+    } else {
+      sessionStorage.setItem('script_engine_token', token);
+      localStorage.removeItem('script_engine_token');
+    }
   } else {
     localStorage.removeItem('script_engine_token');
     localStorage.removeItem('token');
+    sessionStorage.removeItem('script_engine_token');
   }
 };
 
@@ -24,13 +31,12 @@ export const fetchApi = async (endpoint, options = {}) => {
 
   try {
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      credentials: 'include', // Ensure cookies are passed and received
       ...options,
       headers
     });
 
-    // Handle non‑OK responses (including 401) uniformly
     if (!response.ok) {
-      // Attempt to read a structured error from the server
       let errorMessage = `API error: ${response.statusText}`;
       try {
         const errorData = await response.json();
@@ -38,25 +44,14 @@ export const fetchApi = async (endpoint, options = {}) => {
           errorMessage = errorData.message;
         }
       } catch (e) {
-        // ignore JSON parse errors
+        // ignore JSON parse error
       }
-      // If authentication failed, clear stored token
+
+      // If and only if token is explicitly rejected (401), clear stored token
       if (response.status === 401) {
         setAuthToken(null);
       }
-      const error = new Error(errorMessage);
-      error.status = response.status;
-      throw error;
-    }
 
-    if (!response.ok) {
-      let errorMessage = `API error: ${response.statusText}`;
-      try {
-        const errorData = await response.json();
-        if (errorData && errorData.message) {
-          errorMessage = errorData.message;
-        }
-      } catch (e) {}
       const error = new Error(errorMessage);
       error.status = response.status;
       throw error;
@@ -64,7 +59,6 @@ export const fetchApi = async (endpoint, options = {}) => {
 
     return await response.json();
   } catch (error) {
-    // Only log warnings for unexpected non-401 errors
     if (error.status !== 401 && !endpoint.includes('/auth/me')) {
       console.warn(`[ScriptEngine API] Request failed for ${endpoint}:`, error.message);
     }

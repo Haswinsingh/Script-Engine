@@ -35,13 +35,19 @@ export const PasswordInput = ({
             background: 'none',
             border: 'none',
             outline: 'none',
-            color: showPassword ? '#00E5FF' : '#64748B',
+            color: showPassword ? 'var(--color-cyan)' : 'var(--input-icon)',
             cursor: 'pointer',
             padding: '4px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            transition: 'color 200ms ease'
+            transition: 'color 180ms ease'
+          }}
+          onMouseEnter={(e) => {
+            if (!showPassword) e.currentTarget.style.color = 'var(--text-main)';
+          }}
+          onMouseLeave={(e) => {
+            if (!showPassword) e.currentTarget.style.color = 'var(--input-icon)';
           }}
           title={showPassword ? 'Hide password' : 'Show password'}
         >
