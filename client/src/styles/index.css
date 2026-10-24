@@ -6882,4 +6882,113 @@ select:-webkit-autofill {
 
 .sharp-corners * {
   border-radius: 2px !important;
-}
+}
+
+/* =========================================================
+   GLOBAL GLASSMORPHIС DROPDOWN & SELECT SYSTEM
+   ========================================================= */
+
+.glass-select-container {
+  font-family: var(--font-sans);
+}
+
+.glass-dropdown-menu {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 229, 255, 0.25) transparent;
+}
+
+.glass-dropdown-menu::-webkit-scrollbar {
+  width: 6px;
+}
+
+.glass-dropdown-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.glass-dropdown-menu::-webkit-scrollbar-thumb {
+  background: rgba(0, 229, 255, 0.25);
+  border-radius: 9999px;
+}
+
+.glass-dropdown-menu::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.45);
+}
+
+/* Light Mode Dropdown Menu Overrides */
+[data-theme="light"] .glass-dropdown-menu,
+.theme-light .glass-dropdown-menu {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 18px 45px -8px rgba(35, 55, 85, 0.16), 0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+}
+
+[data-theme="light"] .glass-dropdown-menu li:hover {
+  background: rgba(2, 132, 199, 0.08) !important;
+  color: var(--text-main, #0F172A) !important;
+}
+
+/* Universal Native Select Element Styling */
+select,
+select.input-field,
+select.sb-form-select,
+select.beat-select,
+select.sequence-select,
+select.sd-sort-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: var(--neu-inset-bg);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300E5FF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px;
+  padding-right: 38px !important;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 600;
+  box-shadow: var(--neu-inset-shadow);
+  transition: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+  outline: none;
+  cursor: pointer;
+}
+
+select:hover,
+select.input-field:hover,
+select.sb-form-select:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+select:focus,
+select.input-field:focus,
+select.sb-form-select:focus,
+select.beat-select:focus,
+select.sequence-select:focus,
+select.sd-sort-select:focus {
+  border-color: var(--color-cyan) !important;
+  box-shadow: 0 0 0 3px var(--color-cyan-glow), 0 4px 16px rgba(0, 229, 255, 0.15) !important;
+}
+
+[data-theme="light"] select,
+[data-theme="light"] select.input-field,
+[data-theme="light"] select.sb-form-select,
+[data-theme="light"] select.beat-select,
+[data-theme="light"] select.sequence-select,
+[data-theme="light"] select.sd-sort-select {
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230284C7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+/* Option elements inside native select */
+select option {
+  background-color: #0B1528;
+  color: #F8FAFC;
+  padding: 10px;
+}
+
+[data-theme="light"] select option {
+  background-color: #FFFFFF;
+  color: #0F172A;
+}
+

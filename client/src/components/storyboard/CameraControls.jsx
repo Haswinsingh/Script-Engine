@@ -1,5 +1,6 @@
 import React from 'react';
 import { Camera, Move, Compass, Sliders, Maximize2, Video } from 'lucide-react';
+import PremiumSelect from '../common/PremiumSelect';
 
 export const SHOT_TYPES = [
   'Establishing Shot',
@@ -99,15 +100,14 @@ export const CameraControls = ({
             ))}
           </div>
 
-          <select
-            className="sb-form-select mt-2"
-            value={currentShotType}
-            onChange={(e) => updateField('shotType', e.target.value)}
-          >
-            {SHOT_TYPES.map(st => (
-              <option key={st} value={st}>{st}</option>
-            ))}
-          </select>
+          <div className="mt-2">
+            <PremiumSelect
+              size="sm"
+              value={currentShotType}
+              onChange={(val) => updateField('shotType', val)}
+              options={SHOT_TYPES}
+            />
+          </div>
         </div>
 
         {/* 2. CAMERA ANGLE */}
@@ -129,15 +129,14 @@ export const CameraControls = ({
             ))}
           </div>
 
-          <select
-            className="sb-form-select mt-2"
-            value={currentAngle}
-            onChange={(e) => updateField('cameraAngle', e.target.value)}
-          >
-            {CAMERA_ANGLES.map(ca => (
-              <option key={ca} value={ca}>{ca}</option>
-            ))}
-          </select>
+          <div className="mt-2">
+            <PremiumSelect
+              size="sm"
+              value={currentAngle}
+              onChange={(val) => updateField('cameraAngle', val)}
+              options={CAMERA_ANGLES}
+            />
+          </div>
         </div>
 
         {/* 3. CAMERA MOVEMENT */}
@@ -159,15 +158,14 @@ export const CameraControls = ({
             ))}
           </div>
 
-          <select
-            className="sb-form-select mt-2"
-            value={currentMovement}
-            onChange={(e) => updateField('cameraMovement', e.target.value)}
-          >
-            {CAMERA_MOVEMENTS.map(cm => (
-              <option key={cm} value={cm}>{cm}</option>
-            ))}
-          </select>
+          <div className="mt-2">
+            <PremiumSelect
+              size="sm"
+              value={currentMovement}
+              onChange={(val) => updateField('cameraMovement', val)}
+              options={CAMERA_MOVEMENTS}
+            />
+          </div>
         </div>
 
         {/* 4. LENS & FOCAL LENGTH */}

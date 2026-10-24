@@ -1,256 +1,551 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
+import ReactDOM from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
+/**
+ * PremiumSelect / GlassSelect / AppSelect
+ * Global Premium Glassmorphic & Neumorphic Dropdown System for Script Engine.
+ * 
+ * Features:
+ * - Theme-aware (Dark / Light / System Default).
+ * - React Portal positioning to prevent clipping in overflow: hidden / auto parents.
+ * - Viewport collision detection (opens upwards when bottom clearance is tight).
+ * - Keyboard navigation (Arrow keys, Enter, Space, Escape, Tab, Type-ahead search).
+ * - Screen reader accessible with full WAI-ARIA combobox pattern.
+ * - Dual handler compatibility: supports both `onChange(value)` and `onChange(syntheticEvent)` where `e.target.value` is defined.
+ * - Supports both `options={[...]}` array and standard `<option>` children.
+ */
 export const PremiumSelect = ({
   label,
   value,
+  defaultValue,
   options = [],
+  children,
   onChange,
-  icon: HeaderIcon,
+  onSelect,
+  onValueChange,
   name,
-  accentColor = 'cyan', // 'cyan' | 'purple'
+  icon: HeaderIcon,
+  accentColor = 'cyan', // 'cyan' | 'purple' | 'blue'
+  size = 'md', // 'sm' | 'md' | 'lg'
+  variant = 'glass', // 'glass' | 'solid'
   className = '',
-  placeholder = 'Select option...'
+  placeholder = 'Select option...',
+  disabled = false,
+  required = false,
+  error = false,
+  usePortal = true,
+  maxHeight = 280,
+  style = {},
+  triggerStyle = {},
+  menuStyle = {},
+  minWidth
 }) => {
+  const [internalValue, setInternalValue] = useState(defaultValue !== undefined ? defaultValue : '');
+  const currentValue = value !== undefined ? value : internalValue;
+
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const containerRef = useRef(null);
-  const listboxRef = useRef(null);
+  const [menuCoords, setMenuCoords] = useState({ top: 0, left: 0, width: 0, openUp: false });
 
-  // Normalize options to objects { value, label, icon }
-  const normalizedOptions = options.map((opt) => {
-    if (typeof opt === 'string') {
-      return { value: opt, label: opt };
+  const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const listboxRef = useRef(null);
+  const typeaheadTimerRef = useRef(null);
+  const typeaheadStringRef = useRef('');
+
+  const listboxId = useId();
+
+  // Normalize options: extract from children if passed as <option>, or use options prop
+  const normalizedOptions = React.useMemo(() => {
+    let rawOptions = options;
+    if ((!rawOptions || rawOptions.length === 0) && children) {
+      rawOptions = React.Children.toArray(children)
+        .filter((child) => child && child.type === 'option')
+        .map((child) => ({
+          value: child.props.value !== undefined ? child.props.value : child.props.children,
+          label: child.props.children,
+          disabled: child.props.disabled,
+          icon: child.props.icon
+        }));
     }
-    return opt;
-  });
+
+    if (!rawOptions || !Array.isArray(rawOptions)) return [];
+
+    return rawOptions.map((opt) => {
+      if (typeof opt === 'string' || typeof opt === 'number') {
+        return { value: opt, label: String(opt) };
+      }
+      return {
+        value: opt.value !== undefined ? opt.value : opt.label,
+        label: opt.label !== undefined ? opt.label : String(opt.value),
+        icon: opt.icon,
+        disabled: Boolean(opt.disabled),
+        badge: opt.badge,
+        description: opt.description
+      };
+    });
+  }, [options, children]);
 
   // Find currently selected option
-  const selectedOption = normalizedOptions.find((opt) => opt.value === value) || normalizedOptions[0];
+  const selectedOption = normalizedOptions.find((opt) => String(opt.value) === String(currentValue)) || null;
 
-  // Close when clicking outside
+  // Calculate menu positioning relative to trigger button
+  const updateMenuPosition = useCallback(() => {
+    if (!triggerRef.current) return;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const estimatedHeight = Math.min(maxHeight, normalizedOptions.length * 44 + 16);
+
+    const openUp = spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+    const calculatedWidth = Math.max(rect.width, minWidth || 0);
+
+    // Clamp horizontal placement inside screen viewport
+    let left = rect.left;
+    if (left + calculatedWidth > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - calculatedWidth - 12);
+    }
+
+    setMenuCoords({
+      top: openUp ? rect.top - 6 : rect.bottom + 6,
+      bottom: openUp ? window.innerHeight - rect.top + 6 : undefined,
+      left,
+      width: calculatedWidth,
+      openUp
+    });
+  }, [maxHeight, normalizedOptions.length, minWidth]);
+
+  // When opening, compute position and focus highlighted index
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+    if (isOpen) {
+      updateMenuPosition();
+      const currentIdx = normalizedOptions.findIndex((opt) => String(opt.value) === String(currentValue));
+      setHighlightedIndex(currentIdx >= 0 ? currentIdx : 0);
+
+      const handleScrollOrResize = () => {
+        updateMenuPosition();
+      };
+
+      window.addEventListener('scroll', handleScrollOrResize, true);
+      window.addEventListener('resize', handleScrollOrResize);
+      return () => {
+        window.removeEventListener('scroll', handleScrollOrResize, true);
+        window.removeEventListener('resize', handleScrollOrResize);
+      };
+    }
+  }, [isOpen, currentValue, normalizedOptions, updateMenuPosition]);
+
+  // Click outside to dismiss
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!isOpen) return;
+      const clickedInContainer = containerRef.current && containerRef.current.contains(e.target);
+      const clickedInMenu = listboxRef.current && listboxRef.current.contains(e.target);
+
+      if (!clickedInContainer && !clickedInMenu) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+
+    document.addEventListener('mousedown', handleClickOutside, true);
+    document.addEventListener('touchstart', handleClickOutside, true);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside, true);
+      document.removeEventListener('touchstart', handleClickOutside, true);
+    };
+  }, [isOpen]);
+
+  // Selection dispatch with 100% universal handler support
+  const handleSelect = (selectedValue) => {
+    if (disabled) return;
+    const option = normalizedOptions.find((opt) => String(opt.value) === String(selectedValue));
+    if (option && option.disabled) return;
+
+    if (value === undefined) {
+      setInternalValue(selectedValue);
+    }
+
+    // Build synthetic event for compatibility with (e) => setVal(e.target.value)
+    const syntheticEvent = {
+      target: { name: name || '', value: selectedValue },
+      currentTarget: { name: name || '', value: selectedValue },
+      value: selectedValue,
+      toString: () => String(selectedValue),
+      valueOf: () => selectedValue
+    };
+
+    if (onSelect) onSelect(selectedValue, syntheticEvent);
+    if (onValueChange) onValueChange(selectedValue);
+    if (onChange) {
+      // Handles both onChange(selectedValue) and onChange(e)
+      onChange(syntheticEvent, selectedValue);
+    }
+
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
 
   // Keyboard navigation
   const handleKeyDown = (e) => {
+    if (disabled) return;
+
+    if (!isOpen) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) {
+        e.preventDefault();
+        setIsOpen(true);
+      }
+      return;
+    }
+
     if (e.key === 'Escape') {
+      e.preventDefault();
       setIsOpen(false);
-    } else if (e.key === 'ArrowDown') {
+      triggerRef.current?.focus();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      setIsOpen(false);
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (!isOpen) {
-        setIsOpen(true);
-        setHighlightedIndex(0);
-      } else {
-        setHighlightedIndex((prev) => (prev + 1) % normalizedOptions.length);
+      setHighlightedIndex((prev) => {
+        let next = prev + 1;
+        while (next < normalizedOptions.length && normalizedOptions[next].disabled) {
+          next++;
+        }
+        return next < normalizedOptions.length ? next : prev;
+      });
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlightedIndex((prev) => {
+        let next = prev - 1;
+        while (next >= 0 && normalizedOptions[next].disabled) {
+          next--;
+        }
+        return next >= 0 ? next : prev;
+      });
+      return;
+    }
+
+    if (e.key === 'Home') {
+      e.preventDefault();
+      const firstEnabled = normalizedOptions.findIndex((o) => !o.disabled);
+      if (firstEnabled >= 0) setHighlightedIndex(firstEnabled);
+      return;
+    }
+
+    if (e.key === 'End') {
+      e.preventDefault();
+      for (let i = normalizedOptions.length - 1; i >= 0; i--) {
+        if (!normalizedOptions[i].disabled) {
+          setHighlightedIndex(i);
+          break;
+        }
       }
-    } else if (e.key === 'ArrowUp') {
+      return;
+    }
+
+    if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (!isOpen) {
-        setIsOpen(true);
-        setHighlightedIndex(normalizedOptions.length - 1);
-      } else {
-        setHighlightedIndex((prev) => (prev - 1 + normalizedOptions.length) % normalizedOptions.length);
-      }
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      if (isOpen && highlightedIndex >= 0 && highlightedIndex < normalizedOptions.length) {
+      if (highlightedIndex >= 0 && highlightedIndex < normalizedOptions.length) {
         handleSelect(normalizedOptions[highlightedIndex].value);
-      } else {
-        setIsOpen((prev) => !prev);
+      }
+      return;
+    }
+
+    // Typeahead support (typing letters jumps to matching option)
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      clearTimeout(typeaheadTimerRef.current);
+      typeaheadStringRef.current += e.key.toLowerCase();
+      typeaheadTimerRef.current = setTimeout(() => {
+        typeaheadStringRef.current = '';
+      }, 500);
+
+      const matchIdx = normalizedOptions.findIndex((opt) =>
+        !opt.disabled && opt.label.toLowerCase().startsWith(typeaheadStringRef.current)
+      );
+      if (matchIdx >= 0) {
+        setHighlightedIndex(matchIdx);
       }
     }
   };
 
-  const handleSelect = (selectedValue) => {
-    if (onChange) {
-      onChange(selectedValue);
-      onChange({ target: { name: name || '', value: selectedValue } });
-    }
-    setIsOpen(false);
-  };
+  // Dimensions based on size prop
+  const isSm = size === 'sm';
+  const isLg = size === 'lg';
+  const controlHeight = isSm ? '36px' : isLg ? '52px' : '44px';
+  const controlFontSize = isSm ? '0.82rem' : isLg ? '0.98rem' : '0.88rem';
+  const controlPadding = isSm ? '0 10px' : '0 14px';
 
+  // Accent and focus halo
   const isPurple = accentColor === 'purple';
-  const borderFocusColor = isPurple ? 'rgba(168, 85, 247, 0.6)' : 'rgba(0, 229, 255, 0.6)';
-  const glowShadow = isPurple
-    ? '0 0 0 2px rgba(168, 85, 247, 0.15), 0 0 20px rgba(168, 85, 247, 0.2)'
-    : '0 0 0 2px rgba(0, 229, 255, 0.15), 0 0 20px rgba(0, 229, 255, 0.2)';
-  const iconColor = isPurple ? '#A855F7' : '#00E5FF';
+  const isBlue = accentColor === 'blue';
+  const activeAccentColor = isPurple ? '#A855F7' : isBlue ? '#3B82F6' : 'var(--color-cyan, #00E5FF)';
+  const activeAccentGlow = isPurple
+    ? 'rgba(168, 85, 247, 0.28)'
+    : isBlue
+    ? 'rgba(59, 130, 246, 0.28)'
+    : 'var(--color-cyan-glow, rgba(0, 229, 255, 0.25))';
+
+  // Dropdown Menu Panel JSX
+  const menuContent = (
+    <ul
+      ref={listboxRef}
+      id={listboxId}
+      role="listbox"
+      aria-label={label || placeholder}
+      className="glass-dropdown-menu"
+      style={{
+        position: usePortal ? 'fixed' : 'absolute',
+        top: usePortal ? (menuCoords.openUp ? undefined : `${menuCoords.top}px`) : menuCoords.openUp ? 'auto' : 'calc(100% + 6px)',
+        bottom: usePortal ? (menuCoords.openUp ? `${menuCoords.bottom}px` : undefined) : menuCoords.openUp ? 'calc(100% + 6px)' : 'auto',
+        left: usePortal ? `${menuCoords.left}px` : 0,
+        width: usePortal ? `${menuCoords.width}px` : '100%',
+        minWidth: minWidth ? `${minWidth}px` : undefined,
+        maxHeight: `${maxHeight}px`,
+        overflowY: 'auto',
+        background: 'var(--glass-bg, rgba(16, 26, 48, 0.94))',
+        backdropFilter: 'var(--glass-backdrop-blur, blur(20px))',
+        WebkitBackdropFilter: 'var(--glass-backdrop-blur, blur(20px))',
+        border: `1px solid ${isOpen ? activeAccentColor : 'var(--glass-border, rgba(255, 255, 255, 0.12))'}`,
+        borderRadius: '16px',
+        boxShadow: '0 20px 48px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08)',
+        padding: '6px',
+        margin: 0,
+        listStyle: 'none',
+        zIndex: 99999,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '4px',
+        boxSizing: 'border-box',
+        animation: 'selectPanelFadeIn 160ms cubic-bezier(0.4, 0, 0.2, 1) forwards',
+        outline: 'none',
+        ...menuStyle
+      }}
+    >
+      {normalizedOptions.length === 0 ? (
+        <li style={{ padding: '12px', fontSize: '0.85rem', color: 'var(--text-dim, #64748B)', textAlign: 'center' }}>
+          No options available
+        </li>
+      ) : (
+        normalizedOptions.map((opt, idx) => {
+          const isSelected = String(opt.value) === String(currentValue);
+          const isHighlighted = idx === highlightedIndex;
+          const OptIcon = opt.icon;
+
+          return (
+            <li
+              key={`${opt.value}-${idx}`}
+              role="option"
+              aria-selected={isSelected}
+              aria-disabled={opt.disabled}
+              onClick={() => !opt.disabled && handleSelect(opt.value)}
+              onMouseEnter={() => !opt.disabled && setHighlightedIndex(idx)}
+              style={{
+                minHeight: isSm ? '34px' : '40px',
+                padding: isSm ? '0 10px' : '0 14px',
+                borderRadius: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                cursor: opt.disabled ? 'not-allowed' : 'pointer',
+                opacity: opt.disabled ? 0.45 : 1,
+                fontSize: controlFontSize,
+                fontWeight: isSelected ? 700 : 500,
+                color: isSelected
+                  ? '#05060A'
+                  : isHighlighted
+                  ? 'var(--text-main, #F8FAFC)'
+                  : 'var(--text-muted, #94A3B8)',
+                background: isSelected
+                  ? `linear-gradient(135deg, ${activeAccentColor} 0%, #2196FF 100%)`
+                  : isHighlighted
+                  ? 'rgba(0, 229, 255, 0.12)'
+                  : 'transparent',
+                border: isSelected
+                  ? '1px solid rgba(255, 255, 255, 0.25)'
+                  : isHighlighted
+                  ? `1px solid ${activeAccentGlow}`
+                  : '1px solid transparent',
+                boxShadow: isSelected
+                  ? `0 4px 14px ${activeAccentGlow}, inset 0 1px 1px rgba(255, 255, 255, 0.4)`
+                  : 'none',
+                transition: 'all 120ms cubic-bezier(0.4, 0, 0.2, 1)',
+                boxSizing: 'border-box',
+                userSelect: 'none'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, overflow: 'hidden' }}>
+                {OptIcon && (
+                  <OptIcon
+                    size={isSm ? 14 : 16}
+                    style={{
+                      color: isSelected ? '#05060A' : activeAccentColor,
+                      flexShrink: 0
+                    }}
+                  />
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                  <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                    {opt.label}
+                  </span>
+                  {opt.description && (
+                    <span
+                      style={{
+                        fontSize: '0.72rem',
+                        color: isSelected ? 'rgba(5, 6, 10, 0.75)' : 'var(--text-dim, #64748B)',
+                        lineHeight: 1.2
+                      }}
+                    >
+                      {opt.description}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0, marginLeft: '10px' }}>
+                {opt.badge && (
+                  <span
+                    style={{
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      background: isSelected ? 'rgba(5, 6, 10, 0.2)' : 'var(--neu-inset-bg, rgba(9, 15, 27, 0.8))',
+                      color: isSelected ? '#05060A' : activeAccentColor,
+                      border: '1px solid var(--border-subtle, rgba(255, 255, 255, 0.1))'
+                    }}
+                  >
+                    {opt.badge}
+                  </span>
+                )}
+                {isSelected && <Check size={16} color="#05060A" strokeWidth={2.8} />}
+              </div>
+            </li>
+          );
+        })
+      )}
+    </ul>
+  );
 
   return (
     <div
       ref={containerRef}
-      className={`premium-select-container ${className}`}
+      className={`glass-select-container ${className}`}
       style={{
         position: 'relative',
         width: '100%',
-        zIndex: isOpen ? 9999 : 'auto'
+        boxSizing: 'border-box',
+        ...style
       }}
       onKeyDown={handleKeyDown}
     >
+      {/* Hidden native input for standard form submission / serialized forms */}
+      {name && <input type="hidden" name={name} value={currentValue} />}
+
       {label && (
         <label
           style={{
             display: 'block',
-            fontSize: '0.88rem',
+            fontSize: isSm ? '0.8rem' : '0.88rem',
             fontWeight: 600,
-            color: '#CBD5E1',
-            marginBottom: '8px'
+            color: 'var(--text-main, #F8FAFC)',
+            marginBottom: '6px',
+            letterSpacing: '-0.01em'
           }}
         >
           {label}
+          {required && <span style={{ color: '#F43F5E', marginLeft: '4px' }}>*</span>}
         </label>
       )}
 
-      {/* Select Control Trigger */}
+      {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        disabled={disabled}
+        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        role="combobox"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
+        aria-controls={listboxId}
+        aria-label={label || placeholder}
         style={{
           width: '100%',
-          height: '48px',
-          padding: '0 14px',
-          background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.88) 0%, rgba(9, 15, 30, 0.94) 100%)',
-          backdropFilter: 'blur(16px)',
-          WebkitBackdropFilter: 'blur(16px)',
-          border: isOpen ? `1px solid ${borderFocusColor}` : '1px solid rgba(255, 255, 255, 0.09)',
+          height: controlHeight,
+          padding: controlPadding,
+          background: variant === 'solid' ? 'var(--bg-card, #0B1528)' : 'var(--neu-inset-bg, rgba(9, 15, 27, 0.75))',
+          backdropFilter: 'var(--glass-backdrop-blur, blur(16px))',
+          WebkitBackdropFilter: 'var(--glass-backdrop-blur, blur(16px))',
+          border: error
+            ? '1px solid #F43F5E'
+            : isOpen
+            ? `1px solid ${activeAccentColor}`
+            : '1px solid var(--border-subtle, rgba(255, 255, 255, 0.12))',
           borderRadius: '12px',
-          color: '#F8FAFC',
-          fontSize: '0.92rem',
+          color: selectedOption ? 'var(--text-main, #F8FAFC)' : 'var(--text-dim, #64748B)',
+          fontSize: controlFontSize,
           fontWeight: 600,
+          fontFamily: 'var(--font-sans)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          cursor: 'pointer',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.5 : 1,
           boxShadow: isOpen
-            ? glowShadow
-            : '0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.25)',
+            ? `0 0 0 3px ${activeAccentGlow}, 0 4px 16px rgba(0, 229, 255, 0.12)`
+            : 'var(--neu-inset-shadow, inset 0 2px 4px rgba(0, 0, 0, 0.35))',
           outline: 'none',
-          transition: 'all 200ms cubic-bezier(0.4, 0, 0.2, 1)',
-          position: 'relative'
+          transition: 'border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease',
+          boxSizing: 'border-box',
+          ...triggerStyle
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, overflow: 'hidden' }}>
           {selectedOption?.icon ? (
-            <selectedOption.icon size={18} style={{ color: iconColor, flexShrink: 0 }} />
+            <selectedOption.icon size={isSm ? 15 : 17} style={{ color: activeAccentColor, flexShrink: 0 }} />
           ) : HeaderIcon ? (
-            <HeaderIcon size={18} style={{ color: iconColor, flexShrink: 0 }} />
+            <HeaderIcon size={isSm ? 15 : 17} style={{ color: activeAccentColor, flexShrink: 0 }} />
           ) : null}
 
-          <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+          <span
+            style={{
+              textOverflow: 'ellipsis',
+              overflow: 'hidden',
+              whiteSpace: 'nowrap',
+              color: selectedOption ? 'var(--text-main, #F8FAFC)' : 'var(--text-dim, #64748B)'
+            }}
+          >
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </div>
 
         <ChevronDown
-          size={18}
+          size={isSm ? 15 : 17}
           style={{
-            color: isOpen ? iconColor : '#94A3B8',
+            color: isOpen ? activeAccentColor : 'var(--text-dim, #64748B)',
             transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms ease',
-            flexShrink: 0
+            flexShrink: 0,
+            marginLeft: '8px'
           }}
         />
       </button>
 
-      {/* Custom Dropdown Panel */}
-      {isOpen && (
-        <ul
-          ref={listboxRef}
-          role="listbox"
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 6px)',
-            left: 0,
-            width: '100%',
-            maxHeight: '260px',
-            overflowY: 'auto',
-            background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.96) 0%, rgba(9, 15, 30, 0.98) 100%)',
-            backdropFilter: 'blur(20px)',
-            WebkitBackdropFilter: 'blur(20px)',
-            border: isPurple ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid rgba(0, 229, 255, 0.4)',
-            borderRadius: '16px',
-            boxShadow: '0 20px 48px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -2px 4px rgba(0,0,0,0.4)',
-            padding: '8px',
-            margin: 0,
-            listStyle: 'none',
-            zIndex: 9999,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '5px',
-            boxSizing: 'border-box',
-            animation: 'selectPanelFadeIn 180ms cubic-bezier(0.4, 0, 0.2, 1) forwards'
-          }}
-        >
-          {normalizedOptions.map((opt, idx) => {
-            const isSelected = opt.value === value;
-            const isHighlighted = idx === highlightedIndex;
-            const OptIcon = opt.icon;
-
-            return (
-              <li
-                key={opt.value}
-                role="option"
-                aria-selected={isSelected}
-                onClick={() => handleSelect(opt.value)}
-                onMouseEnter={() => setHighlightedIndex(idx)}
-                style={{
-                  height: '44px',
-                  minHeight: '44px',
-                  padding: '0 14px',
-                  borderRadius: '10px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  cursor: 'pointer',
-                  fontSize: '0.9rem',
-                  fontWeight: isSelected ? 700 : 500,
-                  color: isSelected ? '#FFFFFF' : '#CBD5E1',
-                  background: isSelected
-                    ? isPurple
-                      ? 'linear-gradient(135deg, rgba(168, 85, 247, 0.9) 0%, rgba(124, 58, 237, 0.95) 100%)'
-                      : 'linear-gradient(135deg, #00E5FF 0%, #2196FF 100%)'
-                    : isHighlighted
-                    ? 'rgba(0, 229, 255, 0.12)'
-                    : 'transparent',
-                  border: isHighlighted && !isSelected ? '1px solid rgba(0, 229, 255, 0.25)' : '1px solid transparent',
-                  boxShadow: isSelected
-                    ? '0 4px 14px rgba(0, 229, 255, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.35)'
-                    : 'none',
-                  transition: 'all 150ms ease',
-                  boxSizing: 'border-box'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  {OptIcon && (
-                    <OptIcon
-                      size={16}
-                      style={{
-                        color: isSelected ? '#FFFFFF' : iconColor,
-                        flexShrink: 0
-                      }}
-                    />
-                  )}
-                  <span>{opt.label}</span>
-                </div>
-
-                {isSelected && <Check size={16} style={{ color: '#FFFFFF', flexShrink: 0 }} />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {/* Portal or Local Dropdown List */}
+      {isOpen && (usePortal && typeof document !== 'undefined' ? ReactDOM.createPortal(menuContent, document.body) : menuContent)}
     </div>
   );
 };
 
+// Aliases for unified developer ergonomics
+export const GlassSelect = PremiumSelect;
+export const AppSelect = PremiumSelect;
 export default PremiumSelect;

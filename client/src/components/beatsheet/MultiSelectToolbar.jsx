@@ -8,6 +8,7 @@ import {
   Check
 } from 'lucide-react';
 import { BEAT_COLORS } from './beatSheetConstants';
+import PremiumSelect from '../common/PremiumSelect';
 
 export const MultiSelectToolbar = ({
   selectedCount = 0,
@@ -31,6 +32,11 @@ export const MultiSelectToolbar = ({
     });
   };
 
+  const actOptions = [
+    { value: '', label: 'Unassigned' },
+    ...acts.map((a) => ({ value: a.name, label: a.name }))
+  ];
+
   return (
     <div className="beat-multiselect-floating-bar">
       <div className="multiselect-left">
@@ -42,18 +48,14 @@ export const MultiSelectToolbar = ({
         {/* Move to Act / Page */}
         <div className="multiselect-move-controls">
           <span className="multiselect-action-hint">Move to:</span>
-          <select
-            className="input-field beat-select mini-select"
-            value={targetAct}
-            onChange={(e) => setTargetAct(e.target.value)}
-          >
-            <option value="">Unassigned</option>
-            {acts.map((a) => (
-              <option key={a.id || a.name} value={a.name}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+          <div style={{ minWidth: '130px' }}>
+            <PremiumSelect
+              value={targetAct}
+              onChange={(val) => setTargetAct(val)}
+              options={actOptions}
+              size="sm"
+            />
+          </div>
 
           {targetAct && (
             <input

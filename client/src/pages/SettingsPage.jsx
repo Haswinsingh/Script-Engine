@@ -38,6 +38,43 @@ import {
   EyeOff
 } from 'lucide-react';
 import { api } from '../services/api';
+import { PremiumSelect } from '../components/common/PremiumSelect';
+
+const FONT_OPTIONS = [
+  { value: 'Courier Prime', label: 'Courier Prime (Industry Standard)', description: 'Industry standard for screenplay production' },
+  { value: 'Geist Mono', label: 'Geist Mono (Modern Cinematic)', description: 'Ultra-modern monospaced typography' },
+  { value: 'Courier New', label: 'Courier New (Classic)', description: 'Traditional typewritten aesthetic' },
+  { value: 'Consolas', label: 'Consolas (Clean Technical)', description: 'Crisp monospaced clarity' }
+];
+
+const TEMPLATE_OPTIONS = [
+  { value: 'Feature Film (Standard Hollywood 90-120 Pages)', label: 'Feature Film (Standard Hollywood 90-120 Pages)', description: 'Three-act structure with industry margins' },
+  { value: 'Television Pilot (1-Hour Drama)', label: 'Television Pilot (1-Hour Drama)', description: 'Five-act broadcast & streaming architecture' },
+  { value: 'Half-Hour Comedy (Multi-cam & Single-cam)', label: 'Half-Hour Comedy (Multi-cam & Single-cam)', description: 'Double-spaced dialogue formatting' },
+  { value: 'Short Film Production', label: 'Short Film Production', description: 'Compact fast-paced festival pacing' }
+];
+
+const EXPORT_OPTIONS = [
+  { value: 'PDF (Vector Industry Standard)', label: 'PDF (Vector Industry Standard)', description: 'Vector typography with industry headers' },
+  { value: 'Final Draft (.fdx)', label: 'Final Draft (.fdx)', description: 'Industry standard script interchange format' },
+  { value: 'Fountain (.fountain)', label: 'Fountain (.fountain)', description: 'Plain-text syntax for screenwriters' },
+  { value: 'Plain Text (.txt)', label: 'Plain Text (.txt)', description: 'Raw unformatted dialogue & sluglines' }
+];
+
+const LANGUAGE_OPTIONS = [
+  { value: 'English (US)', label: 'English (US)', badge: 'EN-US' },
+  { value: 'English (UK)', label: 'English (UK)', badge: 'EN-GB' },
+  { value: 'Español', label: 'Español', badge: 'ES' },
+  { value: 'Français', label: 'Français', badge: 'FR' },
+  { value: 'Deutsch', label: 'Deutsch', badge: 'DE' },
+  { value: '日本語', label: '日本語', badge: 'JA' }
+];
+
+const STANDARD_OPTIONS = [
+  { value: 'US Hollywood Standard (Letter 8.5" x 11")', label: 'US Hollywood Standard (Letter 8.5" x 11")', description: 'Standard 3-hole punch letter dimensions' },
+  { value: 'UK BBC Standard (A4 Paper)', label: 'UK BBC Standard (A4 Paper)', description: 'British broadcasting specification on A4' },
+  { value: 'Continental European Format', label: 'Continental European Format', description: 'European screenplay margin standard' }
+];
 
 const THEME_OPTIONS = [
   {
@@ -131,6 +168,12 @@ export const SettingsPage = () => {
   const [autoCapitalize, setAutoCapitalize] = useState(() => localStorage.getItem('se_pref_capitalize') !== 'false');
   const [spellcheck, setSpellcheck] = useState(() => localStorage.getItem('se_pref_spellcheck') !== 'false');
   const [sceneNumbers, setSceneNumbers] = useState(() => localStorage.getItem('se_pref_scene_num') !== 'false');
+
+  // Workspace & Localization Preferences (Persisted)
+  const [projectTemplate, setProjectTemplate] = useState(() => localStorage.getItem('se_pref_template') || 'Feature Film (Standard Hollywood 90-120 Pages)');
+  const [exportFormat, setExportFormat] = useState(() => localStorage.getItem('se_pref_export_format') || 'PDF (Vector Industry Standard)');
+  const [interfaceLanguage, setInterfaceLanguage] = useState(() => localStorage.getItem('se_pref_language') || 'English (US)');
+  const [industryStandard, setIndustryStandard] = useState(() => localStorage.getItem('se_pref_standard') || 'US Hollywood Standard (Letter 8.5" x 11")');
 
   // Security State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -1082,22 +1125,18 @@ export const SettingsPage = () => {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <div className="form-group">
-                  <label>Screenplay Font Family</label>
-                  <select
+                <div className="form-group" style={{ maxWidth: '380px' }}>
+                  <PremiumSelect
+                    label="Screenplay Font Family"
                     value={editorFontFamily}
-                    onChange={(e) => {
-                      setEditorFontFamily(e.target.value);
-                      localStorage.setItem('se_pref_editor_font', e.target.value);
+                    options={FONT_OPTIONS}
+                    onChange={(val) => {
+                      const selectedVal = typeof val === 'string' ? val : val.target.value;
+                      setEditorFontFamily(selectedVal);
+                      localStorage.setItem('se_pref_editor_font', selectedVal);
                     }}
-                    className="input-field"
-                    style={{ maxWidth: '340px' }}
-                  >
-                    <option value="Courier Prime">Courier Prime (Industry Standard)</option>
-                    <option value="Geist Mono">Geist Mono (Modern Cinematic)</option>
-                    <option value="Courier New">Courier New (Classic)</option>
-                    <option value="Consolas">Consolas (Clean Technical)</option>
-                  </select>
+                    accentColor="cyan"
+                  />
                 </div>
 
                 <div className="form-group">
@@ -1201,24 +1240,32 @@ export const SettingsPage = () => {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <div className="form-group">
-                  <label>Default Project Template</label>
-                  <select className="input-field" style={{ maxWidth: '340px' }}>
-                    <option>Feature Film (Standard Hollywood 90-120 Pages)</option>
-                    <option>Television Pilot (1-Hour Drama)</option>
-                    <option>Half-Hour Comedy (Multi-cam & Single-cam)</option>
-                    <option>Short Film Production</option>
-                  </select>
+                <div className="form-group" style={{ maxWidth: '440px' }}>
+                  <PremiumSelect
+                    label="Default Project Template"
+                    value={projectTemplate}
+                    options={TEMPLATE_OPTIONS}
+                    onChange={(val) => {
+                      const selectedVal = typeof val === 'string' ? val : val.target.value;
+                      setProjectTemplate(selectedVal);
+                      localStorage.setItem('se_pref_template', selectedVal);
+                    }}
+                    accentColor="cyan"
+                  />
                 </div>
 
-                <div className="form-group">
-                  <label>Default Script Export Format</label>
-                  <select className="input-field" style={{ maxWidth: '340px' }}>
-                    <option>PDF (Vector Industry Standard)</option>
-                    <option>Final Draft (.fdx)</option>
-                    <option>Fountain (.fountain)</option>
-                    <option>Plain Text (.txt)</option>
-                  </select>
+                <div className="form-group" style={{ maxWidth: '440px' }}>
+                  <PremiumSelect
+                    label="Default Script Export Format"
+                    value={exportFormat}
+                    options={EXPORT_OPTIONS}
+                    onChange={(val) => {
+                      const selectedVal = typeof val === 'string' ? val : val.target.value;
+                      setExportFormat(selectedVal);
+                      localStorage.setItem('se_pref_export_format', selectedVal);
+                    }}
+                    accentColor="cyan"
+                  />
                 </div>
               </div>
             </div>
@@ -1660,25 +1707,32 @@ export const SettingsPage = () => {
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '380px' }}>
-                <div className="form-group">
-                  <label>Interface Language</label>
-                  <select className="input-field">
-                    <option>English (US)</option>
-                    <option>English (UK)</option>
-                    <option>Español</option>
-                    <option>Français</option>
-                    <option>Deutsch</option>
-                    <option>日本語</option>
-                  </select>
+                <div className="form-group" style={{ maxWidth: '400px' }}>
+                  <PremiumSelect
+                    label="Interface Language"
+                    value={interfaceLanguage}
+                    options={LANGUAGE_OPTIONS}
+                    onChange={(val) => {
+                      const selectedVal = typeof val === 'string' ? val : val.target.value;
+                      setInterfaceLanguage(selectedVal);
+                      localStorage.setItem('se_pref_language', selectedVal);
+                    }}
+                    accentColor="cyan"
+                  />
                 </div>
 
-                <div className="form-group">
-                  <label>Screenplay Industry Standard</label>
-                  <select className="input-field">
-                    <option>US Hollywood Standard (Letter 8.5" x 11")</option>
-                    <option>UK BBC Standard (A4 Paper)</option>
-                    <option>Continental European Format</option>
-                  </select>
+                <div className="form-group" style={{ maxWidth: '400px' }}>
+                  <PremiumSelect
+                    label="Screenplay Industry Standard"
+                    value={industryStandard}
+                    options={STANDARD_OPTIONS}
+                    onChange={(val) => {
+                      const selectedVal = typeof val === 'string' ? val : val.target.value;
+                      setIndustryStandard(selectedVal);
+                      localStorage.setItem('se_pref_standard', selectedVal);
+                    }}
+                    accentColor="cyan"
+                  />
                 </div>
               </div>
             </div>

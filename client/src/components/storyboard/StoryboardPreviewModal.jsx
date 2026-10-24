@@ -3,6 +3,7 @@ import {
   X, Play, Pause, ChevronLeft, ChevronRight, Maximize2, Minimize2,
   Film, Volume2, Clock, Sparkles
 } from 'lucide-react';
+import PremiumSelect from '../common/PremiumSelect';
 
 export const StoryboardPreviewModal = ({
   isOpen = false,
@@ -374,18 +375,18 @@ export const StoryboardPreviewModal = ({
             </button>
 
             {/* Duration per shot selector */}
-            <div className="sb-preview-duration-select">
-              <Clock size={13} />
-              <select
+            <div className="sb-preview-duration-select" style={{ minWidth: '125px' }}>
+              <PremiumSelect
                 value={secondsPerShot}
-                onChange={(e) => setSecondsPerShot(Number(e.target.value))}
-                className="sb-preview-select"
-              >
-                <option value={1}>1s / shot</option>
-                <option value={2}>2s / shot</option>
-                <option value={3}>3s / shot</option>
-                <option value={5}>5s / shot</option>
-              </select>
+                onChange={(val) => setSecondsPerShot(Number(val))}
+                options={[
+                  { value: 1, label: '1s / shot' },
+                  { value: 2, label: '2s / shot' },
+                  { value: 3, label: '3s / shot' },
+                  { value: 5, label: '5s / shot' }
+                ]}
+                size="sm"
+              />
             </div>
           </div>
 

@@ -13,6 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { BEAT_COLORS, DEFAULT_STORYLINES } from './beatSheetConstants';
+import { PremiumSelect } from '../common/PremiumSelect';
 
 export const BeatModal = ({
   isOpen,
@@ -200,19 +201,19 @@ export const BeatModal = ({
           {/* Act & Page Assignment Row */}
           <div className="beat-form-grid-row">
             <div className="beat-form-group" style={{ flex: 1.5 }}>
-              <label className="beat-form-label">ASSIGNED ACT</label>
-              <select
-                className="input-field beat-select"
+              <PremiumSelect
+                label="ASSIGNED ACT"
                 value={act}
-                onChange={(e) => setAct(e.target.value)}
-              >
-                <option value="">(Unassigned / Brainstorm)</option>
-                {acts.map((a) => (
-                  <option key={a.id || a.name} value={a.name}>
-                    {a.name} — {a.title || `Pages ${a.startPage}–${a.endPage}`}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setAct(typeof val === 'string' ? val : val.target.value)}
+                options={[
+                  { value: '', label: '(Unassigned / Brainstorm)' },
+                  ...acts.map((a) => ({
+                    value: a.name,
+                    label: `${a.name} — ${a.title || `Pages ${a.startPage}–${a.endPage}`}`
+                  }))
+                ]}
+                placeholder="(Unassigned / Brainstorm)"
+              />
             </div>
 
             <div className="beat-form-group" style={{ flex: 1 }}>
@@ -335,19 +336,19 @@ export const BeatModal = ({
 
                 {sequences.length > 0 && (
                   <div className="beat-form-group" style={{ flex: 1 }}>
-                    <label className="beat-form-label">SEQUENCE</label>
-                    <select
-                      className="input-field beat-select"
+                    <PremiumSelect
+                      label="SEQUENCE"
                       value={sequenceId}
-                      onChange={(e) => setSequenceId(e.target.value)}
-                    >
-                      <option value="">None (Direct to Act)</option>
-                      {sequences.map((seq) => (
-                        <option key={seq.id} value={seq.id}>
-                          {seq.name} (p.{seq.startPage}–{seq.endPage})
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setSequenceId(typeof val === 'string' ? val : val.target.value)}
+                      options={[
+                        { value: '', label: 'None (Direct to Act)' },
+                        ...sequences.map((seq) => ({
+                          value: seq.id,
+                          label: `${seq.name} (p.${seq.startPage}–${seq.endPage})`
+                        }))
+                      ]}
+                      placeholder="None (Direct to Act)"
+                    />
                   </div>
                 )}
               </div>

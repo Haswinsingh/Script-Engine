@@ -9,6 +9,7 @@ import {
   RotateCcw,
   AlertCircle
 } from 'lucide-react';
+import { PremiumSelect } from '../common/PremiumSelect';
 
 export const SequenceModal = ({
   isOpen,
@@ -185,18 +186,15 @@ export const SequenceModal = ({
                 </div>
 
                 <div className="sequence-field-col flex-1">
-                  <label className="sequence-field-label">ACT</label>
-                  <select
-                    className="input-field sequence-select"
+                  <PremiumSelect
+                    label="ACT"
                     value={actName}
-                    onChange={(e) => setActName(e.target.value)}
-                  >
-                    {acts.map((a) => (
-                      <option key={a.id || a.name} value={a.name}>
-                        {a.name} ({a.title || 'Untitled'})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setActName(typeof val === 'string' ? val : val.target.value)}
+                    options={acts.map((a) => ({
+                      value: a.name,
+                      label: `${a.name} (${a.title || 'Untitled'})`
+                    }))}
+                  />
                 </div>
               </div>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Film, Sliders, Copy, Trash2, ChevronDown } from 'lucide-react';
+import PremiumSelect from '../common/PremiumSelect';
 
 const SHOT_TYPES = [
   'Establishing Shot',
@@ -130,43 +131,34 @@ export const SceneInfoPanel = ({
         {/* CAMERA / SHOT TYPE */}
         <div className="sb-form-group">
           <label className="sb-form-label">CAMERA / SHOT TYPE</label>
-          <select
-            className="sb-form-select"
+          <PremiumSelect
+            size="sm"
             value={metadata.shotType || 'Medium Shot'}
-            onChange={(e) => updateField('shotType', e.target.value)}
-          >
-            {SHOT_TYPES.map(st => (
-              <option key={st} value={st}>{st}</option>
-            ))}
-          </select>
+            onChange={(val) => updateField('shotType', val)}
+            options={SHOT_TYPES}
+          />
         </div>
 
         {/* CAMERA ANGLE */}
         <div className="sb-form-group">
           <label className="sb-form-label">CAMERA ANGLE</label>
-          <select
-            className="sb-form-select"
+          <PremiumSelect
+            size="sm"
             value={metadata.cameraAngle || 'Eye Level'}
-            onChange={(e) => updateField('cameraAngle', e.target.value)}
-          >
-            {CAMERA_ANGLES.map(ca => (
-              <option key={ca} value={ca}>{ca}</option>
-            ))}
-          </select>
+            onChange={(val) => updateField('cameraAngle', val)}
+            options={CAMERA_ANGLES}
+          />
         </div>
 
         {/* CAMERA MOVEMENT */}
         <div className="sb-form-group">
           <label className="sb-form-label">CAMERA MOVEMENT</label>
-          <select
-            className="sb-form-select"
+          <PremiumSelect
+            size="sm"
             value={metadata.cameraMovement || 'Static'}
-            onChange={(e) => updateField('cameraMovement', e.target.value)}
-          >
-            {CAMERA_MOVEMENTS.map(cm => (
-              <option key={cm} value={cm}>{cm}</option>
-            ))}
-          </select>
+            onChange={(val) => updateField('cameraMovement', val)}
+            options={CAMERA_MOVEMENTS}
+          />
         </div>
 
         {/* LENS */}

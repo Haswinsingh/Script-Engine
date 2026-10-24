@@ -32,6 +32,7 @@ import { MultiSelectToolbar } from '../components/beatsheet/MultiSelectToolbar';
 import { BeatContextMenu } from '../components/beatsheet/BeatContextMenu';
 import { BeatSheetOnboarding } from '../components/beatsheet/BeatSheetOnboarding';
 import { JumpToActDropdown } from '../components/beatsheet/JumpToActDropdown';
+import { PremiumSelect } from '../components/common/PremiumSelect';
 import { useBeatSheetHistory } from '../components/beatsheet/useBeatSheetHistory';
 import {
   DEFAULT_ACTS,
@@ -606,20 +607,17 @@ export const BeatSheetPage = () => {
               </div>
 
               {/* Color Filter Dropdown */}
-              <div className="beat-select-wrapper">
-                <select
-                  className="beat-header-select"
+              <div style={{ width: '135px' }}>
+                <PremiumSelect
                   value={filterColor}
-                  onChange={(e) => setFilterColor(e.target.value)}
-                  title="Filter by Beat Color"
-                >
-                  <option value="">All Colors</option>
-                  {BEAT_COLORS.map((c) => (
-                    <option key={c.id} value={c.hex}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setFilterColor(typeof val === 'string' ? val : val.target.value)}
+                  options={[
+                    { value: '', label: 'All Colors' },
+                    ...BEAT_COLORS.map((c) => ({ value: c.hex, label: c.label }))
+                  ]}
+                  size="sm"
+                  placeholder="All Colors"
+                />
               </div>
 
               {/* Jump to Act Dropdown */}

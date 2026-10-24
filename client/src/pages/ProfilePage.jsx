@@ -22,6 +22,7 @@ import {
   PlusCircle, Clock, FileText, Layers, Users, Hash, Activity, X, AlertTriangle,
   Search, ChevronDown, Play, Clapperboard, BookOpen, RefreshCw, Eye, Sparkles, LayoutDashboard
 } from 'lucide-react';
+import { PremiumSelect } from '../components/common/PremiumSelect';
 
 // ─── Genre options ──────────────────────────────────────────────────────────
 const ALL_GENRES = [
@@ -481,11 +482,18 @@ export const ProfilePage = () => {
                   />
                   {search && <button className="sd-clear-search" onClick={() => setSearch('')}><X size={13} /></button>}
                 </div>
-                <select className="sd-sort-select" value={sortKey} onChange={(e) => setSortKey(e.target.value)}>
-                  <option value="recent">Recent</option>
-                  <option value="alpha">A–Z</option>
-                  <option value="genre">Genre</option>
-                </select>
+                <div style={{ width: '140px' }}>
+                  <PremiumSelect
+                    value={sortKey}
+                    onChange={(val) => setSortKey(typeof val === 'string' ? val : val.target.value)}
+                    options={[
+                      { value: 'recent', label: 'Recent' },
+                      { value: 'alpha', label: 'A–Z' },
+                      { value: 'genre', label: 'Genre' }
+                    ]}
+                    size="sm"
+                  />
+                </div>
               </div>
 
               {/* Project Grid */}
