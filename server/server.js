@@ -1,4 +1,14 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Explicitly load server/.env first, fallback to root .env
+dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -81,18 +91,35 @@ app.use('/api/search', searchRoutes);
 // Global Error Handler
 app.use(errorHandler);
 
+// Global Process Resilience Handlers
+process.on('unhandledRejection', (reason) => {
+  console.error('[Unhandled Rejection Caught]:', reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Uncaught Exception Caught]:', err.message);
+});
+
 // Initialize DB & Server
 const startServer = async () => {
   try {
     await connectDB();
     await seedDatabase();
 
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`=================================================`);
-      console.log(`  SCRIPT ENGINE API Server running on port ${PORT}`);
-      console.log(`  Health Check: http://localhost:${PORT}/api/health`);
+      console.log(`  SCRIPT ENGINE API Server running on http://0.0.0.0:${PORT}`);
+      console.log(`  Local Access: http://localhost:${PORT}/api/health`);
       console.log(`  Auth Routes:  http://localhost:${PORT}/api/auth`);
       console.log(`=================================================`);
+    });
+
+    server.on('error', (err) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(`[Server Critical] Port ${PORT} is already in use by another process. Please free port ${PORT} or set PORT in server/.env.`);
+      } else {
+        console.error('[Server Error]:', err.message);
+      }
     });
   } catch (error) {
     console.error('CRITICAL: Server startup failed due to database error:', error.message);

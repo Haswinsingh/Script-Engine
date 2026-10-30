@@ -8,11 +8,14 @@ import { EmailVerificationToken } from '../models/EmailVerificationToken.js';
 import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/jwt.js';
 import { getDBStatus } from '../config/db.js';
 
-// Lazy-initialized Google OAuth Client
+// Lazy-initialized Google OAuth Client with dynamic clientId support
 let googleOAuthClient = null;
-const getGoogleClient = () => {
-  if (!googleOAuthClient) {
-    googleOAuthClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+let currentGoogleClientId = null;
+const getGoogleClient = (clientId) => {
+  const targetId = clientId || process.env.GOOGLE_CLIENT_ID;
+  if (!googleOAuthClient || currentGoogleClientId !== targetId) {
+    googleOAuthClient = new OAuth2Client(targetId);
+    currentGoogleClientId = targetId;
   }
   return googleOAuthClient;
 };
@@ -362,14 +365,16 @@ export const login = async (req, res, next) => {
 // POST /api/auth/google
 export const googleAuth = async (req, res, next) => {
   try {
-    const { credential, clientId } = req.body;
+    const { credential, clientId } = req.body || {};
 
     if (!credential) {
       return res.status(400).json({ message: 'Google ID token credential is required' });
     }
 
     if (!getDBStatus()) {
-      return res.status(503).json({ message: 'Database service unavailable' });
+      return res.status(503).json({
+        message: 'Database service is currently connecting or unavailable. Please try again in a few moments.'
+      });
     }
 
     const expectedClientId = process.env.GOOGLE_CLIENT_ID || clientId;
@@ -379,7 +384,7 @@ export const googleAuth = async (req, res, next) => {
       });
     }
 
-    const client = getGoogleClient();
+    const client = getGoogleClient(expectedClientId);
     let ticket;
     try {
       ticket = await client.verifyIdToken({
@@ -411,6 +416,9 @@ export const googleAuth = async (req, res, next) => {
 
       if (user) {
         user.googleId = googleId;
+        if (!Array.isArray(user.authProviders)) {
+          user.authProviders = user.authProvider ? [user.authProvider] : ['local'];
+        }
         if (!user.authProviders.includes('google')) {
           user.authProviders.push('google');
         }
@@ -441,6 +449,9 @@ export const googleAuth = async (req, res, next) => {
       }
     } else {
       user.lastLoginAt = new Date();
+      if (!Array.isArray(user.authProviders)) {
+        user.authProviders = user.authProvider ? [user.authProvider] : ['local'];
+      }
       if (!user.authProviders.includes('google')) {
         user.authProviders.push('google');
       }
@@ -455,6 +466,7 @@ export const googleAuth = async (req, res, next) => {
       user: formatUserResponse(user)
     });
   } catch (error) {
+    console.error('[Google OAuth Server Exception]:', error.message);
     next(error);
   }
 };

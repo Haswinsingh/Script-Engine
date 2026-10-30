@@ -46,7 +46,69 @@ export const loadGoogleSDK = () => {
 };
 
 /**
- * Initializes and triggers Google Sign-In flow
+ * Initializes Google Identity Services with FedCM support
+ * @param {object} params Configuration parameters
+ */
+export const initializeGoogleIdentity = async ({ clientId, callback, autoSelect = false }) => {
+  if (!clientId || clientId.trim() === '' || clientId.includes('your-google-client-id')) {
+    throw new Error('Google OAuth Client ID is not configured. Please define VITE_GOOGLE_CLIENT_ID in client/.env');
+  }
+
+  const google = await loadGoogleSDK();
+
+  google.accounts.id.initialize({
+    client_id: clientId,
+    callback: (response) => {
+      if (response?.credential) {
+        callback(response.credential);
+      } else {
+        console.warn('[Google Identity] Response received without credential:', response);
+      }
+    },
+    use_fedcm_for_prompt: true,
+    use_fedcm_for_button: true,
+    auto_select: autoSelect,
+    cancel_on_tap_outside: true
+  });
+
+  return google;
+};
+
+/**
+ * Renders the official Google Identity Services button into a target container DOM element
+ * @param {HTMLElement} container DOM element to render the button into
+ * @param {object} options Google button styling options
+ */
+export const renderGoogleButton = async (container, options = {}) => {
+  if (!container) return;
+  const google = await loadGoogleSDK();
+
+  google.accounts.id.renderButton(container, {
+    type: 'standard',
+    theme: options.theme || 'outline',
+    size: options.size || 'large',
+    text: options.text || 'continue_with',
+    shape: options.shape || 'rectangular',
+    logo_alignment: options.logoAlignment || 'left',
+    width: options.width || 340,
+    ...options
+  });
+};
+
+/**
+ * Prompts the user with the Google Identity Services One Tap / FedCM dialog without deprecated status methods
+ */
+export const triggerGooglePrompt = async () => {
+  try {
+    const google = await loadGoogleSDK();
+    google.accounts.id.prompt();
+  } catch (err) {
+    console.warn('[Google Identity] Prompt error:', err.message);
+  }
+};
+
+/**
+ * Initializes and triggers Google Sign-In flow (FedCM-compatible)
  * @param {string} clientId Google OAuth Client ID
  * @param {function} onCredentialSuccess Callback receiving { credential }
  */
@@ -69,27 +131,14 @@ export const triggerGoogleSignIn = async (clientId, onCredentialSuccess) => {
             reject(new Error('Google sign-in did not return a valid credential'));
           }
         },
+        use_fedcm_for_prompt: true,
+        use_fedcm_for_button: true,
         auto_select: false,
         cancel_on_tap_outside: true
       });
 
-      google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          const hiddenBtn = document.createElement('div');
-          hiddenBtn.style.display = 'none';
-          document.body.appendChild(hiddenBtn);
-          google.accounts.id.renderButton(hiddenBtn, {
-            type: 'standard',
-            theme: 'outline',
-            size: 'large'
-          });
-          const clickTarget = hiddenBtn.querySelector('div[role=button]');
-          if (clickTarget) {
-            clickTarget.click();
-          }
-          setTimeout(() => hiddenBtn.remove(), 1000);
-        }
-      });
+      // Trigger FedCM browser-native prompt cleanly (no deprecated status notification methods)
+      google.accounts.id.prompt();
     } catch (err) {
       reject(err);
     }

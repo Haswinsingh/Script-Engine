@@ -1,5 +1,13 @@
 // Centralized Authentication-Aware API Configuration for Script Engine Client
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const getApiBaseUrl = () => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (envUrl && typeof envUrl === 'string') {
+    return envUrl.replace(/\/+$/, '');
+  }
+  return 'http://localhost:5000/api';
+};
+
+export const API_BASE_URL = getApiBaseUrl();
 
 export const getAuthToken = () => {
   return localStorage.getItem('script_engine_token') || sessionStorage.getItem('script_engine_token') || localStorage.getItem('token');
@@ -29,8 +37,11 @@ export const fetchApi = async (endpoint, options = {}) => {
     ...options.headers
   };
 
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const requestUrl = `${API_BASE_URL}${cleanEndpoint}`;
+
   try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(requestUrl, {
       credentials: 'include', // Ensure cookies are passed and received
       ...options,
       headers
@@ -62,6 +73,17 @@ export const fetchApi = async (endpoint, options = {}) => {
     if (error.status !== 401 && !endpoint.includes('/auth/me')) {
       console.warn(`[ScriptEngine API] Request failed for ${endpoint}:`, error.message);
     }
+
+    // Enhance connection refused / reset / network errors with actionable diagnostics
+    if (error.name === 'TypeError' && (error.message.includes('fetch') || error.message.includes('network'))) {
+      const networkError = new Error(
+        'Unable to connect to Script Engine API server (port 5000). Please verify that the backend is started and listening.'
+      );
+      networkError.isNetworkError = true;
+      networkError.originalMessage = error.message;
+      throw networkError;
+    }
+
     throw error;
   }
 };
