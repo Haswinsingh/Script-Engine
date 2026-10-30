@@ -31,7 +31,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
   const { user, logout } = useAuth();
   const { activeProject, saveStatus } = useProject();
   const { isCollapsed, toggleSidebar, isEditorSidebarOpen, toggleEditorSidebar, isMobileOpen } = useSidebar();
-  const { theme, toggleTheme, resolvedTheme } = useTheme();
+  const { theme, toggleTheme, resolvedTheme, isLight } = useTheme();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const isEditorPage = location.pathname.includes('/editor');
@@ -244,7 +244,11 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
           aria-label="Toggle theme appearance"
           style={{ width: 36, height: 36, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
-          {resolvedTheme === 'dark' ? <Sun size={15} color="#FBBF24" /> : <Moon size={15} color="#38BDF8" />}
+          {resolvedTheme === 'dark' ? (
+            <Sun size={15} color="#FBBF24" className="theme-toggle-icon" />
+          ) : (
+            <Moon size={15} color="#38BDF8" className="theme-toggle-icon" />
+          )}
         </button>
 
         {isPublicNavPage || !user ? (
@@ -388,7 +392,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
 
               {showProfileMenu && (
                 <div
-                  className="clay-card"
+                  className="clay-card profile-dropdown-panel"
                   style={{
                     position: 'absolute',
                     top: 50,

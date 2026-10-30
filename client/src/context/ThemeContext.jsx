@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 
 const THEME_STORAGE_KEY = 'scriptengine_theme_preference';
 const ACCENT_STORAGE_KEY = 'scriptengine_accent_color';
@@ -106,10 +106,14 @@ export const ThemeProvider = ({ children }) => {
       root.classList.add('theme-light');
       root.classList.remove('theme-dark');
       root.style.colorScheme = 'light';
+      body.style.backgroundColor = '#F1F5F9';
+      body.style.color = '#0F172A';
     } else {
       root.classList.add('theme-dark');
       root.classList.remove('theme-light');
       root.style.colorScheme = 'dark';
+      body.style.backgroundColor = '#05060A';
+      body.style.color = '#F8FAFC';
     }
 
     // 2. Accent Color
@@ -194,9 +198,25 @@ export const ThemeProvider = ({ children }) => {
     }
   }, []);
 
+  // Fast, smooth theme transition trigger (180ms window, 200ms timer safety cleanup)
+  const triggerThemeTransition = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.classList.add('theme-transition');
+    if (window._themeTransitionTimer) {
+      clearTimeout(window._themeTransitionTimer);
+    }
+    window._themeTransitionTimer = setTimeout(() => {
+      root.classList.remove('theme-transition');
+    }, 200);
+  }, []);
+
   // Update theme
   const setTheme = useCallback((newTheme) => {
     if (!['light', 'dark', 'system'].includes(newTheme)) return;
+
+    triggerThemeTransition();
+
     setThemeState(newTheme);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, newTheme);
@@ -205,7 +225,13 @@ export const ThemeProvider = ({ children }) => {
     const nextResolved = newTheme === 'system' ? getSystemTheme() : newTheme;
     setResolvedTheme(nextResolved);
     applyPreferencesToDOM(nextResolved, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar);
-  }, [accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar, applyPreferencesToDOM]);
+  }, [accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar, applyPreferencesToDOM, triggerThemeTransition]);
+
+  // Toggle between dark and light theme
+  const toggleTheme = useCallback(() => {
+    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark';
+    setTheme(nextTheme);
+  }, [resolvedTheme, setTheme]);
 
   // Update accent color
   const setAccentColor = useCallback((colorId) => {
@@ -285,6 +311,7 @@ export const ThemeProvider = ({ children }) => {
 
   // Reset to Defaults
   const resetToDefaults = useCallback(() => {
+    triggerThemeTransition();
     const defaultTheme = 'dark';
     const defaultAccent = 'cyan';
     const defaultBgStyle = 'default';
@@ -319,18 +346,26 @@ export const ThemeProvider = ({ children }) => {
     } catch (e) {}
 
     applyPreferencesToDOM('dark', defaultAccent, defaultBgStyle, defaultCustomBg, defaultRounded, defaultAnimations, defaultDensity, defaultFontScale, defaultCompactSidebar);
-  }, [applyPreferencesToDOM]);
+  }, [applyPreferencesToDOM, triggerThemeTransition]);
+
+  // Initial apply on mount & cleanup on unmount
+  useEffect(() => {
+    const activeResolved = theme === 'system' ? getSystemTheme() : theme;
+    applyPreferencesToDOM(activeResolved, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar);
+    return () => {
+      if (window._themeTransitionTimer) {
+        clearTimeout(window._themeTransitionTimer);
+      }
+    };
+  }, []);
 
   // Listen to OS theme changes when theme is 'system'
   useEffect(() => {
-    const activeResolved = theme === 'system' ? getSystemTheme() : theme;
-    setResolvedTheme(activeResolved);
-    applyPreferencesToDOM(activeResolved, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar);
-
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
     const handleSystemChange = (e) => {
       if (theme === 'system') {
         const nextResolved = e.matches ? 'dark' : 'light';
+        triggerThemeTransition();
         setResolvedTheme(nextResolved);
         applyPreferencesToDOM(nextResolved, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar);
       }
@@ -343,37 +378,66 @@ export const ThemeProvider = ({ children }) => {
       mql.addListener(handleSystemChange);
       return () => mql.removeListener(handleSystemChange);
     }
-  }, [theme, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar, applyPreferencesToDOM]);
+  }, [theme, accentColor, bgStyle, customBgImage, roundedCorners, animationsEnabled, interfaceDensity, fontScale, compactSidebar, applyPreferencesToDOM, triggerThemeTransition]);
+
+  const activeAccentObj = useMemo(() => {
+    return ACCENT_COLORS.find(a => a.id === accentColor) || ACCENT_COLORS[0];
+  }, [accentColor]);
+
+  // Stabilize provider context value to prevent unneeded consumer re-renders
+  const contextValue = useMemo(() => ({
+    theme,
+    setTheme,
+    toggleTheme,
+    resolvedTheme,
+    isDark: resolvedTheme === 'dark',
+    isLight: resolvedTheme === 'light',
+    isSystem: theme === 'system',
+    accentColor,
+    setAccentColor,
+    activeAccentObj,
+    bgStyle,
+    setBgStyle,
+    customBgImage,
+    setCustomBgImage,
+    roundedCorners,
+    setRoundedCorners,
+    animationsEnabled,
+    setAnimationsEnabled,
+    compactSidebar,
+    setCompactSidebar,
+    interfaceDensity,
+    setInterfaceDensity,
+    fontScale,
+    setFontScale,
+    resetToDefaults
+  }), [
+    theme,
+    setTheme,
+    toggleTheme,
+    resolvedTheme,
+    accentColor,
+    setAccentColor,
+    activeAccentObj,
+    bgStyle,
+    setBgStyle,
+    customBgImage,
+    setCustomBgImage,
+    roundedCorners,
+    setRoundedCorners,
+    animationsEnabled,
+    setAnimationsEnabled,
+    compactSidebar,
+    setCompactSidebar,
+    interfaceDensity,
+    setInterfaceDensity,
+    fontScale,
+    setFontScale,
+    resetToDefaults
+  ]);
 
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        setTheme,
-        resolvedTheme,
-        isDark: resolvedTheme === 'dark',
-        isLight: resolvedTheme === 'light',
-        isSystem: theme === 'system',
-        accentColor,
-        setAccentColor,
-        activeAccentObj: ACCENT_COLORS.find(a => a.id === accentColor) || ACCENT_COLORS[0],
-        bgStyle,
-        setBgStyle,
-        customBgImage,
-        setCustomBgImage,
-        roundedCorners,
-        setRoundedCorners,
-        animationsEnabled,
-        setAnimationsEnabled,
-        compactSidebar,
-        setCompactSidebar,
-        interfaceDensity,
-        setInterfaceDensity,
-        fontScale,
-        setFontScale,
-        resetToDefaults
-      }}
-    >
+    <ThemeContext.Provider value={contextValue}>
       {children}
     </ThemeContext.Provider>
   );

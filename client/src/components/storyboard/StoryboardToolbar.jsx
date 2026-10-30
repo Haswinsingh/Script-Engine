@@ -10,6 +10,7 @@ import {
   SlidersHorizontal, Menu, X, Sparkles, Feather, Highlighter, Pen,
   MoreHorizontal
 } from 'lucide-react';
+import { BrushSettingsPopover } from './BrushSettingsPopover';
 
 // Preset color swatches matching prompt requirements exactly
 const PRESET_COLORS = [
@@ -61,11 +62,20 @@ const ASPECT_RATIOS = [
   { id: 'custom', label: 'Custom...', sublabel: 'User-defined' }
 ];
 
-export const StoryboardToolbar = ({
+export const StoryboardToolbar = React.memo(({
+
   activeTool = 'pencil',
   setActiveTool = () => {},
   brushType = 'pencil',
   setBrushType = () => {},
+  brushOpacity = 1,
+  setBrushOpacity = () => {},
+  brushHardness = 100,
+  setBrushHardness = () => {},
+  brushSmoothing = 50,
+  setBrushSmoothing = () => {},
+  brushCap = 'round',
+  setBrushCap = () => {},
   leftClickColor,
   setLeftClickColor,
   rightClickColor,
@@ -145,12 +155,14 @@ export const StoryboardToolbar = ({
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
         if (entry.contentRect) {
-          setToolbarWidth(entry.contentRect.width);
+          const newW = Math.round(entry.contentRect.width);
+          setToolbarWidth(prev => (Math.abs(prev - newW) >= 2 ? newW : prev));
         }
       }
     });
     observer.observe(toolbarRef.current);
-    setToolbarWidth(toolbarRef.current.clientWidth || window.innerWidth);
+    const initialW = Math.round(toolbarRef.current.clientWidth || window.innerWidth);
+    setToolbarWidth(prev => (Math.abs(prev - initialW) >= 2 ? initialW : prev));
     return () => observer.disconnect();
   }, []);
 
@@ -454,61 +466,26 @@ export const StoryboardToolbar = ({
             </button>
 
             {openDropdown === 'brushes' && (
-              <div className="sb-dropdown-menu sb-brushes-menu animate-dropdown">
-                <div className="sb-dropdown-header">Brush Style</div>
-                <div className="sb-brush-list">
-                  {BRUSH_OPTIONS.map((brush) => {
-                    const BIcon = brush.icon;
-                    const isSelected = brushType === brush.id;
-                    return (
-                      <button
-                        key={brush.id}
-                        className={`sb-brush-row-btn ${isSelected ? 'selected' : ''}`}
-                        onClick={() => {
-                          setBrushType(brush.id);
-                          setStrokeWidth(brush.defaultSize);
-                          setActiveTool('pencil');
-                          setOpenDropdown(null);
-                        }}
-                      >
-                        <div className="sb-brush-row-left">
-                          <span className="sb-brush-icon-box">
-                            <BIcon size={14} />
-                          </span>
-                          <div className="sb-brush-row-info">
-                            <span className="sb-brush-name">{brush.name}</span>
-                            <span className="sb-brush-desc">{brush.desc}</span>
-                          </div>
-                        </div>
-                        {isSelected && <Check size={14} className="sb-selected-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Brush Thickness Slider */}
-                <div className="sb-brush-slider-footer">
-                  <div className="sb-slider-header">
-                    <span className="sb-slider-title">Brush Size</span>
-                    <span className="sb-slider-val-badge">{strokeWidth}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="1"
-                    max="40"
-                    value={strokeWidth}
-                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                    className="sb-custom-slider"
-                    aria-label="Brush Size Slider"
-                  />
-                  <div className="sb-slider-scale">
-                    <span>1px</span>
-                    <span>10px</span>
-                    <span>20px</span>
-                    <span>40px</span>
-                  </div>
-                </div>
-              </div>
+              <BrushSettingsPopover
+                brushType={brushType}
+                setBrushType={(b) => {
+                  setBrushType(b);
+                  setActiveTool('pencil');
+                }}
+                strokeWidth={strokeWidth}
+                setStrokeWidth={setStrokeWidth}
+                strokeColor={color1}
+                setStrokeColor={updateColor1}
+                opacity={brushOpacity}
+                setOpacity={setBrushOpacity}
+                hardness={brushHardness}
+                setHardness={setBrushHardness}
+                smoothing={brushSmoothing}
+                setSmoothing={setBrushSmoothing}
+                brushCap={brushCap}
+                setBrushCap={setBrushCap}
+                onClose={() => setOpenDropdown(null)}
+              />
             )}
           </div>
 
@@ -706,7 +683,7 @@ export const StoryboardToolbar = ({
                   className="sb-dropdown-item"
                   onClick={() => { onAddLayer?.(); setOpenDropdown(null); }}
                 >
-                  <Plus size={14} color="#00E5FF" />
+                  <Plus size={14} className="sb-theme-accent-icon" />
                   <span>Add Layer</span>
                 </button>
                 <button
@@ -957,7 +934,7 @@ export const StoryboardToolbar = ({
                       className="sb-dropdown-item"
                       onClick={() => { onAddLayer?.(); setOpenDropdown(null); }}
                     >
-                      <Plus size={14} color="#00E5FF" />
+                      <Plus size={14} className="sb-theme-accent-icon" />
                       <span>Add Layer</span>
                     </button>
                     <button
@@ -1209,4 +1186,4 @@ export const StoryboardToolbar = ({
       )}
     </header>
   );
-};
+});

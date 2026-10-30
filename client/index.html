@@ -24,8 +24,10 @@
             theme = 'light';
           } else if (saved === 'dark') {
             theme = 'dark';
-          } else if (saved === 'system' || !saved) {
+          } else if (saved === 'system') {
             theme = mql.matches ? 'dark' : 'light';
+          } else {
+            theme = 'dark';
           }
           document.documentElement.setAttribute('data-theme', theme);
           document.documentElement.classList.add(theme === 'light' ? 'theme-light' : 'theme-dark');

@@ -46,7 +46,7 @@ export const OverviewModal = ({
                   paddingBottom: 6
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ color: '#00E5FF', fontWeight: 700, fontSize: '0.84rem' }}>
+                    <span style={{ color: 'var(--color-cyan, #0284C7)', fontWeight: 700, fontSize: '0.84rem' }}>
                       {page.name || `PAGE ${pIdx + 1}`}
                     </span>
                     <span style={{ fontSize: '0.7rem', color: '#64748B' }}>
@@ -88,8 +88,8 @@ export const OverviewModal = ({
                           onClose();
                         }}
                         style={{
-                          background: '#0F172A',
-                          border: isCurrent ? '2px solid #00E5FF' : '1px solid rgba(255,255,255,0.08)',
+                          background: 'var(--bg-card, #FFFFFF)',
+                          border: isCurrent ? '2px solid var(--color-cyan, #0284C7)' : '1px solid var(--border-subtle, rgba(15,23,42,0.1))',
                           borderRadius: 6,
                           overflow: 'hidden',
                           cursor: 'pointer',
@@ -116,8 +116,8 @@ export const OverviewModal = ({
                         {/* Metadata Details */}
                         <div style={{ padding: '8px 10px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', fontWeight: 600 }}>
-                            <span style={{ color: '#00E5FF' }}>Shot {sIdx + 1}</span>
-                            <span style={{ color: '#94A3B8' }}>{meta.shotType || 'Medium Shot'}</span>
+                            <span style={{ color: 'var(--color-cyan, #0284C7)' }}>Shot {sIdx + 1}</span>
+                            <span style={{ color: 'var(--text-muted, #475569)' }}>{meta.shotType || 'Medium Shot'}</span>
                           </div>
                           {meta.location && (
                             <div style={{ fontSize: '0.65rem', color: '#64748B', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -125,7 +125,7 @@ export const OverviewModal = ({
                             </div>
                           )}
                           {meta.action && (
-                            <div style={{ fontSize: '0.65rem', color: '#CBD5E1', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            <div style={{ fontSize: '0.65rem', color: 'var(--text-secondary, #334155)', marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               "{meta.action}"
                             </div>
                           )}

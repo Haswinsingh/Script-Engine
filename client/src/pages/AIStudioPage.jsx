@@ -55,7 +55,7 @@ export const AIStudioPage = () => {
   ];
 
   return (
-    <div className="studio-app-root" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#05060A' }}>
+    <div className="studio-app-root" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-deep-black)' }}>
       <Navbar />
 
       <div style={{ display: 'flex', flex: 1, position: 'relative', overflow: 'hidden' }}>

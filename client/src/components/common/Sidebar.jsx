@@ -13,12 +13,44 @@ import {
   Search
 } from 'lucide-react';
 import { useSidebar } from '../../context/SidebarContext';
+import { useTheme } from '../../context/ThemeContext';
 
 export const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isCollapsed, isMobileOpen, closeMobileSidebar, isEditorSidebarOpen } = useSidebar();
+  const { isLight } = useTheme();
   const [hoveredPath, setHoveredPath] = useState(null);
+
+  const getItemStyle = (isActive, isHovered) => ({
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    height: '42px',
+    borderRadius: '12px',
+    padding: '0 14px',
+    marginBottom: '5px',
+    cursor: 'pointer',
+    background: isActive
+      ? (isLight ? 'linear-gradient(135deg, rgba(2, 132, 199, 0.12) 0%, rgba(241, 245, 249, 0.95) 100%)' : 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)')
+      : isHovered
+      ? (isLight ? 'rgba(15, 23, 42, 0.05)' : 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)')
+      : 'transparent',
+    border: isActive
+      ? (isLight ? '1px solid rgba(2, 132, 199, 0.3)' : '1px solid rgba(0, 229, 255, 0.35)')
+      : isHovered
+      ? (isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)')
+      : '1px solid transparent',
+    boxShadow: isActive
+      ? (isLight ? '0 4px 14px -2px rgba(2, 132, 199, 0.2), inset 0 1px 1px 0 rgba(255, 255, 255, 0.8)' : '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)')
+      : isHovered
+      ? (isLight ? '0 2px 8px rgba(15, 23, 42, 0.06)' : '0 2px 8px rgba(0, 0, 0, 0.2)')
+      : 'none',
+    color: isActive ? 'var(--color-cyan, #00E5FF)' : isHovered ? (isLight ? '#0F172A' : '#F8FAFC') : (isLight ? '#475569' : '#94A3B8'),
+    fontWeight: isActive ? 600 : 500,
+    transition: 'all 180ms ease'
+  });
 
   const isEditorWorkspace = location.pathname.includes('/projects/') && !location.pathname.includes('/projects/create');
   const effectiveCollapsed = isEditorWorkspace ? !isEditorSidebarOpen : isCollapsed;
@@ -82,9 +114,9 @@ export const Sidebar = () => {
           minWidth: effectiveCollapsed ? '0px' : '280px',
           height: 'auto',
           minHeight: 0,
-          background: 'linear-gradient(180deg, #090F1C 0%, #060B14 100%)',
-          borderRight: effectiveCollapsed ? 'none' : '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: effectiveCollapsed ? 'none' : '4px 0 24px -4px rgba(0, 0, 0, 0.5), inset -1px 0 0 rgba(255, 255, 255, 0.04)',
+          background: isLight ? 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)' : 'linear-gradient(180deg, #090F1C 0%, #060B14 100%)',
+          borderRight: effectiveCollapsed ? 'none' : (isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)'),
+          boxShadow: effectiveCollapsed ? 'none' : (isLight ? '4px 0 20px -4px rgba(15, 23, 42, 0.05)' : '4px 0 24px -4px rgba(0, 0, 0, 0.5), inset -1px 0 0 rgba(255, 255, 255, 0.04)'),
           display: 'flex',
           flexDirection: 'column',
           transition: 'width 300ms cubic-bezier(0.4, 0, 0.2, 1), min-width 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 200ms ease',
@@ -104,7 +136,7 @@ export const Sidebar = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-start',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.07)',
+            borderBottom: isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.07)',
             flexShrink: 0
           }}
         >
@@ -131,7 +163,7 @@ export const Sidebar = () => {
                 fontWeight: 800,
                 fontSize: '1.1rem',
                 letterSpacing: '0.04em',
-                color: '#F8FAFC',
+                color: isLight ? '#0F172A' : '#F8FAFC',
                 whiteSpace: 'nowrap'
               }}
             >
@@ -196,35 +228,7 @@ export const Sidebar = () => {
                 onMouseEnter={() => setHoveredPath(item.path)}
                 onMouseLeave={() => setHoveredPath(null)}
                 className={`sidebar-item ${isActive ? 'active' : ''}`}
-                style={{
-                  position: 'relative',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  height: '42px',
-                  borderRadius: '12px',
-                  padding: '0 14px',
-                  marginBottom: '5px',
-                  cursor: 'pointer',
-                  background: isActive
-                    ? 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)'
-                    : isHovered
-                    ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)'
-                    : 'transparent',
-                  border: isActive
-                    ? '1px solid rgba(0, 229, 255, 0.35)'
-                    : isHovered
-                    ? '1px solid rgba(255, 255, 255, 0.08)'
-                    : '1px solid transparent',
-                  boxShadow: isActive
-                    ? '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)'
-                    : isHovered
-                    ? '0 2px 8px rgba(0, 0, 0, 0.2)'
-                    : 'none',
-                  color: isActive ? '#00E5FF' : isHovered ? '#F8FAFC' : '#94A3B8',
-                  fontWeight: isActive ? 600 : 500,
-                  transition: 'all 180ms ease'
-                }}
+                style={getItemStyle(isActive, isHovered)}
               >
                 <Icon size={18} style={{ flexShrink: 0 }} />
                 <span
@@ -258,35 +262,7 @@ export const Sidebar = () => {
                 onMouseEnter={() => setHoveredPath(item.path)}
                 onMouseLeave={() => setHoveredPath(null)}
                 className={`sidebar-item ${isActive ? 'active' : ''}`}
-                style={{
-                  position: 'relative',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'flex-start',
-                  height: '42px',
-                  borderRadius: '12px',
-                  padding: '0 14px',
-                  marginBottom: '5px',
-                  cursor: 'pointer',
-                  background: isActive
-                    ? 'linear-gradient(90deg, rgba(0, 229, 255, 0.16) 0%, rgba(33, 150, 243, 0.12) 100%)'
-                    : isHovered
-                    ? 'linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%)'
-                    : 'transparent',
-                  border: isActive
-                    ? '1px solid rgba(0, 229, 255, 0.35)'
-                    : isHovered
-                    ? '1px solid rgba(255, 255, 255, 0.08)'
-                    : '1px solid transparent',
-                  boxShadow: isActive
-                    ? '0 4px 14px -2px rgba(0, 229, 255, 0.22), inset 0 1px 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 2px 0 rgba(0, 0, 0, 0.3)'
-                    : isHovered
-                    ? '0 2px 8px rgba(0, 0, 0, 0.2)'
-                    : 'none',
-                  color: isActive ? '#00E5FF' : isHovered ? '#F8FAFC' : '#94A3B8',
-                  fontWeight: isActive ? 600 : 500,
-                  transition: 'all 180ms ease'
-                }}
+                style={getItemStyle(isActive, isHovered)}
               >
                 <Icon size={18} style={{ flexShrink: 0 }} />
                 <span
@@ -371,7 +347,7 @@ export const Sidebar = () => {
         <div
           style={{
             padding: '14px 16px',
-            borderTop: '1px solid rgba(255, 255, 255, 0.07)',
+            borderTop: isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.07)',
             flexShrink: 0
           }}
         >
@@ -379,9 +355,9 @@ export const Sidebar = () => {
             style={{
               padding: '12px 14px',
               borderRadius: '14px',
-              background: 'linear-gradient(145deg, rgba(16, 26, 48, 0.65) 0%, rgba(9, 15, 30, 0.85) 100%)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.1)'
+              background: isLight ? 'linear-gradient(145deg, #FFFFFF 0%, #F1F5F9 100%)' : 'linear-gradient(145deg, rgba(16, 26, 48, 0.65) 0%, rgba(9, 15, 30, 0.85) 100%)',
+              border: isLight ? '1px solid rgba(15, 23, 42, 0.08)' : '1px solid rgba(255, 255, 255, 0.08)',
+              boxShadow: isLight ? '0 4px 14px rgba(15, 23, 42, 0.06)' : '0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 1px 0 rgba(255, 255, 255, 0.1)'
             }}
           >
             <div
@@ -397,7 +373,7 @@ export const Sidebar = () => {
               <Sparkles size={16} />
               <span>SCRIPT ENGINE AI</span>
             </div>
-            <p style={{ fontSize: '0.74rem', color: '#94A3B8', marginTop: '4px', lineHeight: 1.4 }}>
+            <p style={{ fontSize: '0.74rem', color: isLight ? '#475569' : '#94A3B8', marginTop: '4px', lineHeight: 1.4 }}>
               Full-Stack Screenplay Engine active.
             </p>
           </div>

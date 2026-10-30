@@ -6991,4 +6991,371 @@ select option {
   background-color: #FFFFFF;
   color: #0F172A;
 }
-
+
+
+
+/* =========================================================
+   THEME TOGGLE BUTTON & HIGH-PERFORMANCE SMOOTH TRANSITIONS
+   ========================================================= */
+
+/* Baseline fast transition for core application root containers */
+html,
+body,
+#root {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Fast, smooth theme transition applied dynamically during theme switches (160–180ms) */
+html.theme-transition,
+html.theme-transition body,
+html.theme-transition #root,
+html.theme-transition *:not(canvas):not(.sb-main-canvas):not(.sb-stage-canvas):not(.sb-drawing-canvas):not(.sb-canvas-stage svg):not(.sb-canvas-stage svg *):not(.sb-stroke-path):not(.sb-transform-handle):not(.sb-rotate-handle-stem):not(.sb-rotate-handle-knob):not(.sb-selection-box):not(.sb-marquee-box):not(.sb-hover-outline):not(.sb-cursor-indicator):not(.sb-brush-cursor-preview):not(.sb-eraser-cursor-preview):not([data-no-theme-transition]) {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    fill 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    stroke 140ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition-delay: 0s !important;
+}
+
+/* Pseudo-elements smooth transitions */
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition-delay: 0s !important;
+}
+
+/* Active and selected states snappy transition (120–150ms) */
+html.theme-transition .active,
+html.theme-transition .selected,
+html.theme-transition [data-active="true"] {
+  transition:
+    background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Explicit exclusion: Drawing canvas, SVG drawn strokes, hardware cursor, and transform handles never transition */
+canvas,
+.sb-main-canvas,
+.sb-drawing-canvas,
+.sb-stage-canvas,
+.sb-canvas-stage svg,
+.sb-canvas-stage svg *,
+.sb-stroke-path,
+.sb-transform-handle,
+.sb-rotate-handle-stem,
+.sb-rotate-handle-knob,
+.sb-selection-box,
+.sb-marquee-box,
+.sb-hover-outline,
+.sb-cursor-indicator,
+.sb-brush-cursor-preview,
+.sb-eraser-cursor-preview,
+[data-no-theme-transition] {
+  transition: none !important;
+}
+
+/* Theme Toggle Button Preserved Glassmorphism & Micro-Interactions */
+.theme-toggle-btn {
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.theme-toggle-btn:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.theme-toggle-btn:active {
+  transform: translateY(1px) scale(0.96);
+}
+
+.theme-toggle-icon {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.theme-toggle-btn:hover .theme-toggle-icon {
+  transform: rotate(25deg) scale(1.12);
+}
+
+/* Accessibility: Respect OS reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  #root,
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =========================================================
+   GLOBAL LIGHT THEME OVERRIDES FOR ALL COMPONENTS & PAGES
+   ========================================================= */
+
+/* Global Dropdown Panels & Items */
+[data-theme="light"] .notif-dropdown-panel,
+.theme-light .notif-dropdown-panel {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 18px 45px -8px rgba(15, 23, 42, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.04) !important;
+}
+
+[data-theme="light"] .notif-dropdown-panel > div:first-child,
+.theme-light .notif-dropdown-panel > div:first-child {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="light"] .notif-dropdown-panel > div:last-child,
+.theme-light .notif-dropdown-panel > div:last-child {
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="light"] .notif-dropdown-item,
+.theme-light .notif-dropdown-item {
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="light"] .notif-dropdown-item:hover,
+.theme-light .notif-dropdown-item:hover {
+  background: rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-theme="light"] .notif-dropdown-item.unread,
+.theme-light .notif-dropdown-item.unread {
+  background: rgba(2, 132, 199, 0.06) !important;
+}
+
+[data-theme="light"] .notif-dropdown-item.unread:hover,
+.theme-light .notif-dropdown-item.unread:hover {
+  background: rgba(2, 132, 199, 0.1) !important;
+}
+
+[data-theme="light"] .profile-dropdown-panel,
+.theme-light .profile-dropdown-panel {
+  background: linear-gradient(145deg, #FFFFFF 0%, #F8FAFC 100%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 20px 48px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
+}
+
+[data-theme="light"] .dropdown-item,
+.theme-light .dropdown-item {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .dropdown-item:hover,
+.theme-light .dropdown-item:hover {
+  background: rgba(15, 23, 42, 0.05) !important;
+  color: #0F172A !important;
+}
+
+[data-theme="light"] .dropdown-item.text-danger,
+.theme-light .dropdown-item.text-danger {
+  color: #DC2626 !important;
+}
+
+/* Screenplay Editor Workspace & Canvas */
+[data-theme="light"] .screenplay-editor-wrapper,
+.theme-light .screenplay-editor-wrapper {
+  background: #E2E8F0 !important;
+  scrollbar-color: rgba(2, 132, 199, 0.25) transparent !important;
+}
+
+[data-theme="light"] .screenplay-paper-page,
+.theme-light .screenplay-paper-page {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border-color: #CBD5E1 !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08), 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-theme="light"] .screenplay-paper-page.active-page,
+.theme-light .screenplay-paper-page.active-page {
+  border-color: rgba(2, 132, 199, 0.5) !important;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12), 0 0 20px rgba(2, 132, 199, 0.15) !important;
+}
+
+[data-theme="light"] .editor-statusbar,
+.theme-light .editor-statusbar {
+  background: #FFFFFF !important;
+  border-top: 1px solid rgba(15, 23, 42, 0.08) !important;
+  color: #475569 !important;
+}
+
+[data-theme="light"] .editor-statusbar .statusbar-divider,
+.theme-light .editor-statusbar .statusbar-divider {
+  color: rgba(15, 23, 42, 0.18) !important;
+}
+
+[data-theme="light"] .statusbar-zoom-controls,
+.theme-light .statusbar-zoom-controls {
+  background: #F1F5F9 !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  color: #0F172A !important;
+}
+
+[data-theme="light"] .screenplay-hint-banner,
+.theme-light .screenplay-hint-banner {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+}
+
+[data-theme="light"] .screenplay-autocomplete-popup,
+.theme-light .screenplay-autocomplete-popup {
+  background: #FFFFFF !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14) !important;
+  color: #0F172A !important;
+}
+
+[data-theme="light"] .new-page-btn,
+.theme-light .new-page-btn {
+  background: #FFFFFF !important;
+  color: #475569 !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+[data-theme="light"] .new-page-btn:hover,
+.theme-light .new-page-btn:hover {
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+}
+
+[data-theme="light"] .new-page-divider-line,
+.theme-light .new-page-divider-line {
+  background: rgba(15, 23, 42, 0.1) !important;
+}
+
+[data-theme="light"] .mode-switch-wrapper,
+.theme-light .mode-switch-wrapper {
+  background: #F1F5F9 !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+}
+
+/* Copilot Drawer & AI Sidebar */
+[data-theme="light"] .copilot-panel,
+.theme-light .copilot-panel {
+  background: #FFFFFF !important;
+  border-left: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: -4px 0 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-theme="light"] .copilot-card,
+.theme-light .copilot-card {
+  background: #F8FAFC !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-theme="light"] .copilot-btn,
+.theme-light .copilot-btn {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  color: #334155 !important;
+}
+
+[data-theme="light"] .copilot-btn:hover,
+.theme-light .copilot-btn:hover {
+  background: rgba(2, 132, 199, 0.08) !important;
+  border-color: var(--color-cyan) !important;
+  color: var(--color-cyan) !important;
+}
+
+/* Storyboard Full Studio Light Overrides */
+[data-theme="light"] .storyboard-root-workspace,
+.theme-light .storyboard-root-workspace {
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+}
+
+[data-theme="light"] .storyboard-sidebar-col,
+.theme-light .storyboard-sidebar-col {
+  background: #FFFFFF !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="light"] .storyboard-function-panel-col,
+.theme-light .storyboard-function-panel-col {
+  background: #F8FAFC !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="light"] .storyboard-pages-rail-col,
+.theme-light .storyboard-pages-rail-col {
+  background: #F8FAFC !important;
+  border-right: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+[data-theme="light"] .storyboard-stage-wrapper,
+.theme-light .storyboard-stage-wrapper {
+  background: #F1F5F9 !important;
+}
+
+[data-theme="light"] .storyboard-toolbar-slot,
+.theme-light .storyboard-toolbar-slot {
+  background: #FFFFFF !important;
+}
+
+[data-theme="light"] .canvas-viewport,
+.theme-light .canvas-viewport,
+[data-theme="light"] .sb-canvas-viewport,
+.theme-light .sb-canvas-viewport {
+  background-color: #E2E8F0 !important;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.12) 1px, transparent 1px) !important;
+  background-size: 20px 20px !important;
+}
+
+[data-theme="light"] .sb-canvas-stage,
+.theme-light .sb-canvas-stage {
+  background: transparent !important;
+  box-shadow: 0 10px 35px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Specificity Overrides for Panel Headings in Light Mode */
+[data-theme="light"] .glass-panel h1,
+[data-theme="light"] .glass-panel h2,
+[data-theme="light"] .glass-panel h3,
+[data-theme="light"] .glass-panel h4,
+[data-theme="light"] .glass-panel h5,
+[data-theme="light"] .glass-panel h6,
+[data-theme="light"] .clay-card h1,
+[data-theme="light"] .clay-card h2,
+[data-theme="light"] .clay-card h3,
+[data-theme="light"] .clay-card h4,
+[data-theme="light"] .clay-card h5,
+[data-theme="light"] .clay-card h6,
+[data-theme="light"] .sd-card h1,
+[data-theme="light"] .sd-card h2,
+[data-theme="light"] .sd-card h3,
+[data-theme="light"] .sd-card h4,
+[data-theme="light"] .sd-card h5,
+[data-theme="light"] .sd-card h6,
+[data-theme="light"] .dashboard-main-pane h1:not(.glow-text-gradient),
+[data-theme="light"] .dashboard-main-pane h2,
+[data-theme="light"] .dashboard-main-pane h3,
+[data-theme="light"] .dashboard-main-pane h4,
+[data-theme="light"] .settings-main-workspace h1,
+[data-theme="light"] .settings-main-workspace h2,
+[data-theme="light"] .settings-main-workspace h3,
+[data-theme="light"] .settings-main-workspace h4 {
+  color: #0F172A !important;
+}

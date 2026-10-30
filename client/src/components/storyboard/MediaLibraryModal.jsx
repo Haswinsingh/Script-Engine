@@ -102,17 +102,17 @@ export const MediaLibraryModal = ({
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid rgba(255,255,255,0.08)', background: '#080D1A', padding: '0 16px' }}>
+        <div style={{ display: 'flex', borderBottom: '1px solid var(--border-subtle, rgba(15,23,42,0.1))', background: 'var(--bg-surface-dark, #F8FAFC)', padding: '0 16px' }}>
           <button
             className={`sb-tool-btn ${selectedTab === 'upload' ? 'active' : ''}`}
-            style={{ borderRadius: 0, borderBottom: selectedTab === 'upload' ? '2px solid #00E5FF' : 'none', height: 42 }}
+            style={{ borderRadius: 0, borderBottom: selectedTab === 'upload' ? '2px solid var(--color-cyan, #0284C7)' : 'none', height: 42 }}
             onClick={() => setSelectedTab('upload')}
           >
             <Upload size={14} /> Upload Device File
           </button>
           <button
             className={`sb-tool-btn ${selectedTab === 'presets' ? 'active' : ''}`}
-            style={{ borderRadius: 0, borderBottom: selectedTab === 'presets' ? '2px solid #00E5FF' : 'none', height: 42 }}
+            style={{ borderRadius: 0, borderBottom: selectedTab === 'presets' ? '2px solid var(--color-cyan, #0284C7)' : 'none', height: 42 }}
             onClick={() => setSelectedTab('presets')}
           >
             <Sparkles size={14} /> Storyboard Presets
@@ -141,12 +141,12 @@ export const MediaLibraryModal = ({
               }}
               onClick={() => document.getElementById('sb-file-input').click()}
             >
-              <Upload size={32} color="#00E5FF" />
+              <Upload size={32} style={{ color: "var(--color-cyan, #0284C7)" }} />
               <div>
-                <div style={{ color: '#FFFFFF', fontWeight: 600, fontSize: '0.9rem' }}>
+                <div style={{ color: 'var(--text-main, #0F172A)', fontWeight: 600, fontSize: '0.9rem' }}>
                   Click to choose an image or drag & drop here
                 </div>
-                <div style={{ color: '#64748B', fontSize: '0.75rem', marginTop: 4 }}>
+                <div style={{ color: 'var(--text-dim, #64748B)', fontSize: '0.75rem', marginTop: 4 }}>
                   Supports PNG, JPG, JPEG, WEBP up to 25MB
                 </div>
               </div>
@@ -188,8 +188,8 @@ export const MediaLibraryModal = ({
                     style={{ width: '100%', height: 90, objectFit: 'cover' }}
                   />
                   <div style={{ padding: '8px 10px' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#E2E8F0' }}>{preset.title}</div>
-                    <div style={{ fontSize: '0.65rem', color: '#64748B' }}>{preset.category}</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-main, #0F172A)' }}>{preset.title}</div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-dim, #64748B)' }}>{preset.category}</div>
                   </div>
                 </div>
               ))}

@@ -68,6 +68,33 @@
   --bs-transition-norm: 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+[data-theme="light"],
+.theme-light {
+  --bs-bg-main: #F1F5F9;
+  --bs-bg-header: #FFFFFF;
+  --bs-bg-sidebar: #FFFFFF;
+  --bs-bg-card: #FFFFFF;
+  --bs-bg-elevated: #F8FAFC;
+  --bs-bg-hover: #E2E8F0;
+  
+  --bs-text-primary: #0F172A;
+  --bs-text-secondary: #334155;
+  --bs-text-muted: #64748B;
+  
+  --bs-border: rgba(15, 23, 42, 0.1);
+  --bs-border-subtle: rgba(15, 23, 42, 0.06);
+  --bs-border-hover: rgba(2, 132, 199, 0.35);
+  
+  --bs-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --bs-shadow-md: 0 4px 14px -2px rgba(15, 23, 42, 0.08);
+  --bs-shadow-lg: 0 10px 25px -4px rgba(15, 23, 42, 0.12);
+  --bs-shadow-modal: 0 20px 50px -10px rgba(15, 23, 42, 0.2);
+}
+
+[data-theme="light"] .beat-modal-backdrop {
+  background: rgba(15, 23, 42, 0.45) !important;
+}
+
 /* ==========================================================================
    Root Layout & Containers
    ========================================================================== */

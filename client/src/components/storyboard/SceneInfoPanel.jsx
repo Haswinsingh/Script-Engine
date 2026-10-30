@@ -67,7 +67,7 @@ export const SceneInfoPanel = ({
       <div className="sb-scene-panel-header">
         <div>
           <span className="sb-scene-panel-title">SCENE INFORMATION</span>
-          <div style={{ fontSize: '0.66rem', color: '#64748B', marginTop: 2 }}>
+          <div style={{ fontSize: '0.66rem', color: 'var(--text-dim, #64748B)', marginTop: 2 }}>
             Shot {shotNumber} of {totalShots}
           </div>
         </div>

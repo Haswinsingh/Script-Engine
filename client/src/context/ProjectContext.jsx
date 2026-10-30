@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useMemo } from 'react';
 import { api } from '../services/api';
 
 const ProjectContext = createContext();
@@ -278,39 +278,47 @@ export const ProjectProvider = ({ children }) => {
     }
   };
 
+  const contextValue = useMemo(() => ({
+    activeProject,
+    setActiveProject,
+    scriptContent,
+    setScriptContent: handleScriptChange,
+    updateTitlePage,
+    updateStoryboardData,
+    saveStatus,
+    scenes,
+    setScenes,
+    addScene,
+    deleteScene,
+    characters,
+    setCharacters,
+    addCharacter,
+    deleteCharacter,
+    storyBeats,
+    setStoryBeats,
+    addStoryBeat,
+    updateStoryBeat,
+    batchUpdateStoryBeats,
+    deleteStoryBeat,
+    updateBeatSheetConfig,
+    notes,
+    setNotes,
+    addNote,
+    deleteNote,
+    deleteProject,
+    loadProjectData
+  }), [
+    activeProject,
+    scriptContent,
+    saveStatus,
+    scenes,
+    characters,
+    storyBeats,
+    notes
+  ]);
+
   return (
-    <ProjectContext.Provider
-      value={{
-        activeProject,
-        setActiveProject,
-        scriptContent,
-        setScriptContent: handleScriptChange,
-        updateTitlePage,
-        updateStoryboardData,
-        saveStatus,
-        scenes,
-        setScenes,
-        addScene,
-        deleteScene,
-        characters,
-        setCharacters,
-        addCharacter,
-        deleteCharacter,
-        storyBeats,
-        setStoryBeats,
-        addStoryBeat,
-        updateStoryBeat,
-        batchUpdateStoryBeats,
-        deleteStoryBeat,
-        updateBeatSheetConfig,
-        notes,
-        setNotes,
-        addNote,
-        deleteNote,
-        deleteProject,
-        loadProjectData
-      }}
-    >
+    <ProjectContext.Provider value={contextValue}>
       {children}
     </ProjectContext.Provider>
   );

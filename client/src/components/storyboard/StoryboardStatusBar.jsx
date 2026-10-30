@@ -37,18 +37,18 @@ export const StoryboardStatusBar = ({
     <footer className="sb-status-bar">
       {/* Left: Page Index & Selected Object Info */}
       <div className="sb-status-section">
-        <span style={{ fontWeight: 600, color: '#E2E8F0' }}>
+        <span style={{ fontWeight: 600, color: 'var(--text-main, #0F172A)' }}>
           Page {currentPage} of {totalPages}
         </span>
         <div className="sb-status-divider" />
-        <span style={{ color: '#94A3B8' }}>{selectionInfo}</span>
+        <span style={{ color: 'var(--text-muted, #475569)' }}>{selectionInfo}</span>
       </div>
 
       {/* Center: Canvas Dimensions & Active Tool */}
       <div className="sb-status-section">
         <span>{canvasWidth} × {canvasHeight} px</span>
         <div className="sb-status-divider" />
-        <span style={{ color: '#00E5FF', fontWeight: 600 }}>Tool: {formatToolName(activeTool)}</span>
+        <span style={{ color: 'var(--color-cyan, #0284C7)', fontWeight: 600 }}>Tool: {formatToolName(activeTool)}</span>
       </div>
 
       {/* Right: Zoom Controls, Fit, Scene Info Toggle, Save Status */}
@@ -61,7 +61,7 @@ export const StoryboardStatusBar = ({
           <ZoomOut size={13} />
         </button>
 
-        <span style={{ minWidth: 40, textAlign: 'center', fontWeight: 600, color: '#E2E8F0' }}>
+        <span style={{ minWidth: 40, textAlign: 'center', fontWeight: 600, color: 'var(--text-main, #0F172A)' }}>
           {Math.round(zoom * 100)}%
         </span>
 
