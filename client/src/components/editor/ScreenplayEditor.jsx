@@ -1,6 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { TitlePage } from './TitlePage';
 import { FormatToolsSidebar, TOOLS } from './FormatToolsSidebar';
+import { ImageInsertModal } from './ImageInsertModal';
+import { ScreenplayImageBlock } from './ScreenplayImageBlock';
+import { uploadProjectFile } from '../../services/fileService';
+import { api } from '../../services/api';
+import './inline-image.css';
 import { ZoomIn, ZoomOut, Maximize, Minimize, Download, ChevronDown, Plus, FileText, Info, X } from 'lucide-react';
 
 // Helper: Normalize tool types
@@ -19,7 +24,14 @@ const createBlock = (type = 'action', text = '', extra = {}) => ({
   leftChar: extra.leftChar || '',
   leftDialogue: extra.leftDialogue || '',
   rightChar: extra.rightChar || '',
-  rightDialogue: extra.rightDialogue || ''
+  rightDialogue: extra.rightDialogue || '',
+  fileId: extra.fileId || '',
+  url: extra.url || '',
+  caption: extra.caption || '',
+  description: extra.description || '',
+  category: extra.category || 'Scene References',
+  alignment: extra.alignment || 'center',
+  width: extra.width || 70
 });
 
 // Parser: Converts raw screenplay text into structured blocks
@@ -73,6 +85,33 @@ export const parseTextToBlocks = (rawText) => {
     // Detect Dual Dialogue marker
     if (trimmed.toUpperCase().includes('[DUAL DIALOGUE]')) {
       blocks.push(createBlock('dual'));
+      lastLineWasEmpty = false;
+      continue;
+    }
+
+    // Detect Inline Image Block
+    if (trimmed.includes('[[INLINE_IMAGE:')) {
+      const match = trimmed.match(/\[\[INLINE_IMAGE:(\{.*?\})\]\]/);
+      if (match) {
+        try {
+          const imgData = JSON.parse(match[1]);
+          blocks.push(createBlock('image', '', imgData));
+          lastLineWasEmpty = false;
+          continue;
+        } catch (e) {}
+      }
+    }
+
+    // Detect Legacy [CONCEPT IMAGE: ...]
+    if (/^\[CONCEPT IMAGE:\s*(.*)\]/i.test(trimmed)) {
+      const match = trimmed.match(/^\[CONCEPT IMAGE:\s*(.*)\]/i);
+      const urlOrCap = match ? match[1].trim() : '';
+      const isUrl = urlOrCap.startsWith('http') || urlOrCap.startsWith('/') || urlOrCap.startsWith('data:');
+      blocks.push(createBlock('image', '', {
+        url: isUrl ? urlOrCap : '',
+        caption: isUrl ? 'Concept Reference' : urlOrCap,
+        category: 'Scene References'
+      }));
       lastLineWasEmpty = false;
       continue;
     }
@@ -150,6 +189,18 @@ export const serializeBlocksToText = (blocks) => {
       if (b.type === 'dual') {
         return prefix + `[DUAL DIALOGUE]\n${b.leftChar || ''}\n${b.leftDialogue || ''}\n\n${b.rightChar || ''}\n${b.rightDialogue || ''}`;
       }
+      if (b.type === 'image') {
+        const payload = {
+          fileId: b.fileId || '',
+          url: b.url || '',
+          caption: b.caption || '',
+          description: b.description || '',
+          category: b.category || 'Scene References',
+          alignment: b.alignment || 'center',
+          width: b.width || 70
+        };
+        return prefix + `[[INLINE_IMAGE:${JSON.stringify(payload)}]]`;
+      }
       return prefix + (b.text || '');
     })
     .join('\n\n')
@@ -202,7 +253,8 @@ export const ScreenplayEditor = ({
   onTitlePageChange,
   saveStatus,
   onExport,
-  editorMode
+  editorMode,
+  projectId
 }) => {
   const [blocks, setBlocks] = useState(() => parseTextToBlocks(content));
   const [activeBlockId, setActiveBlockId] = useState(null);
@@ -210,6 +262,12 @@ export const ScreenplayEditor = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isShortcutsClosing, setIsShortcutsClosing] = useState(false);
+
+  // Image Insertion & Reference State
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const [replacingBlockId, setReplacingBlockId] = useState(null);
+  const [selectedImageBlockId, setSelectedImageBlockId] = useState(null);
+  const [dragOverBlockId, setDragOverBlockId] = useState(null);
 
   const handleCloseShortcuts = () => {
     setIsShortcutsClosing(true);
@@ -398,20 +456,28 @@ export const ScreenplayEditor = ({
         }
       }
 
-      // Accurately count wrapped lines and hard newlines
-      const rawText = block.text || '';
-      const explicitLines = rawText.split('\n').reduce((acc, line) => {
-        return acc + Math.max(1, Math.ceil(line.length / 60));
-      }, 0);
-      const textLines = Math.max(1, explicitLines);
+      let blockWeight = 1;
+      if (block.type === 'image') {
+        const w = block.width || 70;
+        const baseLines = Math.round((w / 100) * 18);
+        const captionLines = (block.caption || block.description) ? 3 : 0;
+        blockWeight = Math.max(8, baseLines + captionLines);
+      } else {
+        // Accurately count wrapped lines and hard newlines
+        const rawText = block.text || '';
+        const explicitLines = rawText.split('\n').reduce((acc, line) => {
+          return acc + Math.max(1, Math.ceil(line.length / 60));
+        }, 0);
+        const textLines = Math.max(1, explicitLines);
 
-      let spacingWeight = 1;
-      if (block.type === 'scene') spacingWeight = 2;
-      else if (block.type === 'character') spacingWeight = 1;
-      else if (block.type === 'transition') spacingWeight = 2;
-      else if (block.type === 'parenthetical') spacingWeight = 0;
+        let spacingWeight = 1;
+        if (block.type === 'scene') spacingWeight = 2;
+        else if (block.type === 'character') spacingWeight = 1;
+        else if (block.type === 'transition') spacingWeight = 2;
+        else if (block.type === 'parenthetical') spacingWeight = 0;
 
-      const blockWeight = textLines + spacingWeight;
+        blockWeight = textLines + spacingWeight;
+      }
 
       if (currentWeight + blockWeight > MAX_PAGE_WEIGHT && currentPage.length > 0) {
         pages.push(currentPage);
@@ -481,6 +547,10 @@ export const ScreenplayEditor = ({
 
   // Handle format tool click
   const handleSelectTool = useCallback((toolId) => {
+    if (toolId === 'image') {
+      setIsImageModalOpen(true);
+      return;
+    }
     const targetType = normalizeType(toolId);
     
     if (activeBlockIndex === -1) {
@@ -510,6 +580,162 @@ export const ScreenplayEditor = ({
       if (el) el.focus();
     }, 50);
   }, [activeBlockIndex, blocks, updateBlocksAndEmit]);
+
+  // Insert image at cursor position (or replace existing block)
+  const handleInsertImage = useCallback((imageData) => {
+    const newImageBlock = createBlock('image', '', {
+      fileId: imageData.fileId,
+      url: imageData.url,
+      caption: imageData.caption || '',
+      description: imageData.description || '',
+      category: imageData.category || 'Scene References',
+      alignment: imageData.alignment || 'center',
+      width: imageData.width || 70
+    });
+
+    if (replacingBlockId) {
+      const newBlocks = blocks.map((b) => (b.id === replacingBlockId ? newImageBlock : b));
+      updateBlocksAndEmit(newBlocks, true);
+      setActiveBlockId(newImageBlock.id);
+      setSelectedImageBlockId(newImageBlock.id);
+      setReplacingBlockId(null);
+      return;
+    }
+
+    const newBlocks = [...blocks];
+    if (activeBlockIndex !== -1) {
+      newBlocks.splice(activeBlockIndex + 1, 0, newImageBlock);
+    } else {
+      newBlocks.push(newImageBlock);
+    }
+
+    updateBlocksAndEmit(newBlocks, true);
+    setActiveBlockId(newImageBlock.id);
+    setSelectedImageBlockId(newImageBlock.id);
+  }, [activeBlockIndex, blocks, replacingBlockId, updateBlocksAndEmit]);
+
+  // Insert image at explicit block index (e.g. from Drag & Drop)
+  const handleInsertImageAt = useCallback((imageData, targetIndex) => {
+    const newImageBlock = createBlock('image', '', {
+      fileId: imageData.fileId,
+      url: imageData.url,
+      caption: imageData.caption || '',
+      description: imageData.description || '',
+      category: imageData.category || 'Scene References',
+      alignment: imageData.alignment || 'center',
+      width: imageData.width || 70
+    });
+
+    const newBlocks = [...blocks];
+    const insertAt = Math.max(0, Math.min(newBlocks.length, targetIndex));
+    newBlocks.splice(insertAt, 0, newImageBlock);
+    updateBlocksAndEmit(newBlocks, true);
+    setActiveBlockId(newImageBlock.id);
+    setSelectedImageBlockId(newImageBlock.id);
+  }, [blocks, updateBlocksAndEmit]);
+
+  // Update image block properties (width, alignment, caption, description)
+  const handleUpdateImageBlock = useCallback((blockId, updates) => {
+    const newBlocks = blocks.map((b) => (b.id === blockId ? { ...b, ...updates } : b));
+    updateBlocksAndEmit(newBlocks, true);
+  }, [blocks, updateBlocksAndEmit]);
+
+  // Delete image from document (keeps original file in Project Files)
+  const handleDeleteImageBlock = useCallback((blockId) => {
+    const newBlocks = blocks.filter((b) => b.id !== blockId);
+    updateBlocksAndEmit(newBlocks, true);
+    setSelectedImageBlockId(null);
+  }, [blocks, updateBlocksAndEmit]);
+
+  // Reorder image block up/down
+  const handleMoveImageBlock = useCallback((blockId, direction) => {
+    const idx = blocks.findIndex((b) => b.id === blockId);
+    if (idx === -1) return;
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= blocks.length) return;
+
+    const newBlocks = [...blocks];
+    const temp = newBlocks[idx];
+    newBlocks[idx] = newBlocks[targetIdx];
+    newBlocks[targetIdx] = temp;
+
+    updateBlocksAndEmit(newBlocks, true);
+    setActiveBlockId(blockId);
+  }, [blocks, updateBlocksAndEmit]);
+
+  // Replace image trigger
+  const handleReplaceImage = useCallback((blockId) => {
+    setReplacingBlockId(blockId);
+    setIsImageModalOpen(true);
+  }, []);
+
+  // Clipboard Paste Support (Ctrl+V with an image)
+  useEffect(() => {
+    const handleWindowPaste = async (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            e.preventDefault();
+            try {
+              const uploaded = await uploadProjectFile(projectId || 'demo', {
+                file,
+                category: 'Scene References',
+                caption: 'Pasted Reference Image'
+              });
+              handleInsertImage({
+                fileId: uploaded.fileId || uploaded._id,
+                url: uploaded.url,
+                caption: 'Pasted Reference Image',
+                category: 'Scene References',
+                alignment: 'center',
+                width: 70
+              });
+            } catch (err) {
+              console.error('Failed to upload pasted image:', err);
+            }
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [projectId, handleInsertImage]);
+
+  // Handle insertFileId from query parameter (Two-way sync from Files section)
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const insertFileId = searchParams.get('insertFileId');
+    if (insertFileId) {
+      (async () => {
+        try {
+          const res = await api.get(`/files/${insertFileId}`).catch(() => null);
+          if (res?.file) {
+            const f = res.file;
+            handleInsertImage({
+              fileId: f.fileId || f._id,
+              url: f.url,
+              caption: f.caption || f.originalName,
+              description: f.description || '',
+              category: f.category || 'Scene References',
+              alignment: 'center',
+              width: 70
+            });
+            searchParams.delete('insertFileId');
+            const newQuery = searchParams.toString();
+            window.history.replaceState({}, '', `${window.location.pathname}${newQuery ? '?' + newQuery : ''}`);
+          }
+        } catch (e) {
+          console.warn('Failed to insert file from query param:', e);
+        }
+      })();
+    }
+  }, [handleInsertImage]);
 
   // Check & trigger autocompletes
   const checkAutocomplete = useCallback((block, text) => {
@@ -907,10 +1133,63 @@ export const ScreenplayEditor = ({
                   )}
 
                   {/* Screenplay Structured Block Canvas */}
-                  <div className="screenplay-canvas">
+                  <div
+                    className="screenplay-canvas"
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onDrop={async (e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                        const file = e.dataTransfer.files[0];
+                        if (file.type.startsWith('image/')) {
+                          try {
+                            const uploaded = await uploadProjectFile(projectId || 'demo', {
+                              file,
+                              category: 'Scene References',
+                              caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
+                            });
+                            handleInsertImage({
+                              fileId: uploaded.fileId || uploaded._id,
+                              url: uploaded.url,
+                              caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+                              category: 'Scene References',
+                              alignment: 'center',
+                              width: 70
+                            });
+                          } catch (err) {
+                            console.error('Canvas drop upload failed:', err);
+                          }
+                        }
+                      }
+                    }}
+                  >
                     {pageBlocks.map((block) => {
                       const globalIndex = blocks.findIndex((b) => b.id === block.id);
                       const isFocused = block.id === activeBlockId;
+
+                      if (block.type === 'image') {
+                        return (
+                          <ScreenplayImageBlock
+                            key={block.id}
+                            block={block}
+                            isSelected={activeBlockId === block.id}
+                            onSelect={() => {
+                              setActiveBlockId(block.id);
+                              setSelectedImageBlockId(block.id);
+                            }}
+                            onUpdate={(updates) => handleUpdateImageBlock(block.id, updates)}
+                            onDelete={() => handleDeleteImageBlock(block.id)}
+                            onMoveUp={() => handleMoveImageBlock(block.id, 'up')}
+                            onMoveDown={() => handleMoveImageBlock(block.id, 'down')}
+                            onReplace={() => handleReplaceImage(block.id)}
+                            canMoveUp={globalIndex > 0}
+                            canMoveDown={globalIndex < blocks.length - 1}
+                          />
+                        );
+                      }
 
                       if (block.type === 'dual') {
                         return (
@@ -1248,6 +1527,17 @@ export const ScreenplayEditor = ({
           </div>
         </div>
       </div>
+
+      {/* Visual Reference Image Insertion Modal */}
+      <ImageInsertModal
+        isOpen={isImageModalOpen}
+        onClose={() => {
+          setIsImageModalOpen(false);
+          setReplacingBlockId(null);
+        }}
+        projectId={projectId || 'demo'}
+        onInsertImage={handleInsertImage}
+      />
     </div>
   );
 };

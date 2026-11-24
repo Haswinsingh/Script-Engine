@@ -37,6 +37,7 @@ import { StoryPage } from './pages/StoryPage';
 import { BeatSheetPage } from './pages/BeatSheetPage';
 import { AIPage } from './pages/AIPage';
 import { NotesPage } from './pages/NotesPage';
+import { FilesPage } from './pages/FilesPage';
 import { ExportPage } from './pages/ExportPage';
 import { SharePage } from './pages/SharePage';
 import { CatalogPage } from './pages/CatalogPage';
@@ -330,6 +331,15 @@ function AppContent() {
           element={
             <ProtectedRoute>
               <NotesPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/projects/:projectId/files"
+          element={
+            <ProtectedRoute>
+              <FilesPage />
             </ProtectedRoute>
           }
         />

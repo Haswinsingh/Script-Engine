@@ -12,7 +12,7 @@ import {
   Flag,
   CheckCircle2,
   Music,
-  Image as ImageIcon,
+  ImagePlus,
   Layers,
   Columns
 } from 'lucide-react';
@@ -32,7 +32,7 @@ export const TOOLS = [
   { id: 'new_act', label: 'New Act', shortLabel: 'New Act', icon: Flag, prefix: 'ACT I', color: '#6A31DE' },
   { id: 'end_act', label: 'End Act', shortLabel: 'End Act', icon: CheckCircle2, prefix: 'END OF ACT I', color: '#94A3B8' },
   { id: 'lyrics', label: 'Lyrics', shortLabel: 'Lyrics', icon: Music, prefix: '♪ (singing) ♪', color: '#F0ABFC' },
-  { id: 'image', label: 'Image', shortLabel: 'Image', icon: ImageIcon, prefix: '[CONCEPT IMAGE: ]', color: '#2ED8FD' },
+  { id: 'image', label: 'Insert Image', shortLabel: 'Image', icon: ImagePlus, prefix: '', color: '#2ED8FD' },
   { id: 'sequence', label: 'Sequence', shortLabel: 'Sequence', icon: Layers, prefix: 'SEQUENCE 1 - MONTAGE', color: '#6A31DE' },
   { id: 'dual', label: 'Dual Dialogue', shortLabel: 'Dual', icon: Columns, prefix: '[DUAL DIALOGUE]', color: '#2ED8FD' }
 ];

@@ -110,6 +110,32 @@ function generateScreenplayPDFBuffer({ title, content, titlePage }) {
       continue;
     }
 
+    // Handle Inline Image in Screenplay PDF Export
+    if (trimmed.includes('[[INLINE_IMAGE:')) {
+      const match = trimmed.match(/\[\[INLINE_IMAGE:(\{.*?\})\]\]/);
+      let imgCaption = 'VISUAL REFERENCE';
+      let imgCategory = 'Scene Reference';
+      if (match) {
+        try {
+          const parsed = JSON.parse(match[1]);
+          if (parsed.caption) imgCaption = parsed.caption.toUpperCase();
+          if (parsed.category) imgCategory = parsed.category;
+        } catch (e) {}
+      }
+
+      // Avoid splitting: ensure space remains for visual reference block
+      if (currentY < MARGIN_BOTTOM + 80) {
+        flushPage();
+      }
+
+      currentY -= LINE_HEIGHT;
+      const bannerText = `[ VISUAL REFERENCE: ${imgCaption} (${imgCategory}) ]`;
+      const bannerX = Math.max(108, Math.round((612 - bannerText.length * 7.2) / 2));
+      currentPageStream.push({ font: '/F2', fontSize: 10, x: bannerX, y: currentY, text: escapePDF(bannerText) });
+      currentY -= LINE_HEIGHT * 2;
+      continue;
+    }
+
     if (trimmed.length === 0) {
       currentY -= LINE_HEIGHT;
       if (currentY < MARGIN_BOTTOM) flushPage();

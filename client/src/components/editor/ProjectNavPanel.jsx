@@ -60,7 +60,7 @@ export const ProjectNavPanel = () => {
   ];
 
   const filesMediaItems = [
-    { label: 'Files', path: `/projects/${currentProjectId}/notes`, icon: Folder },
+    { label: 'Files', path: `/projects/${currentProjectId}/files`, icon: Folder },
     { label: 'Media', path: `/projects/${currentProjectId}/share`, icon: Film }
   ];
 
@@ -194,7 +194,12 @@ export const ProjectNavPanel = () => {
           >
             {filesMediaItems.map((item, index) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.path;
+              const isActive =
+                location.pathname === item.path ||
+                (item.label === 'Files' && (
+                  location.pathname.startsWith(`/projects/${currentProjectId}/files`) ||
+                  location.pathname.startsWith(`/projects/${currentProjectId}/notes`)
+                ));
 
               return (
                 <div

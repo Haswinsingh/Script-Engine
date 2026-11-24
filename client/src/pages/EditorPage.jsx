@@ -139,6 +139,7 @@ export const EditorPage = ({ onReplayIntro }) => {
             saveStatus={saveStatus}
             onExport={handleExport}
             editorMode={editorMode}
+            projectId={projectId || activeProject?._id}
           />
         </main>
 

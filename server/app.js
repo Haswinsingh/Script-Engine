@@ -28,12 +28,14 @@ import searchRoutes from './routes/searchRoutes.js';
 import catalogRoutes from './routes/catalogRoutes.js';
 import peopleRoutes from './routes/peopleRoutes.js';
 import scriptDiscoveryRoutes from './routes/scriptDiscoveryRoutes.js';
+import fileRoutes from './routes/fileRoutes.js';
 
 const app = express();
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+app.use('/uploads', express.static(path.resolve(__dirname, 'uploads')));
 
 app.get('/api/health', (req, res) => {
   res.json({
@@ -64,6 +66,8 @@ app.use('/api/people', peopleRoutes);
 app.use('/api/projects/:projectId/cast-crew', peopleRoutes);
 app.use('/api/cast-crew', peopleRoutes);
 app.use('/api/discovery', scriptDiscoveryRoutes);
+app.use('/api/projects/:projectId/files', fileRoutes);
+app.use('/api/files', fileRoutes);
 
 app.use(errorHandler);
 

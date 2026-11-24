@@ -26,7 +26,8 @@ const memoryStore = {
   people: [],
   scriptDiscoveryItems: [],
   savedScripts: [],
-  searchHistory: []
+  searchHistory: [],
+  files: []
 };
 
 // Listen to Mongoose connection lifecycle events
