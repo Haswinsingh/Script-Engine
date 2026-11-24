@@ -21,7 +21,12 @@ const memoryStore = {
   notifications: [],
   supportTickets: [],
   shareLinks: [],
-  resetTokens: []
+  resetTokens: [],
+  catalogItems: [],
+  people: [],
+  scriptDiscoveryItems: [],
+  savedScripts: [],
+  searchHistory: []
 };
 
 // Listen to Mongoose connection lifecycle events

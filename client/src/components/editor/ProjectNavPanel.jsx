@@ -55,8 +55,8 @@ export const ProjectNavPanel = () => {
     { label: 'Script', path: `/projects/${currentProjectId}/editor`, icon: FileCode },
     { label: 'Beat Sheet', path: `/projects/${currentProjectId}/beat-sheet`, icon: ListTree },
     { label: 'Storyboard', path: `/projects/${currentProjectId}/scenes`, icon: ImageIcon },
-    { label: 'Catalog', path: `/projects/${currentProjectId}/characters`, icon: Database },
-    { label: 'Cast & Crew', path: `/projects/${currentProjectId}/characters`, icon: Users }
+    { label: 'Catalog', path: `/projects/${currentProjectId}/catalog`, icon: Database },
+    { label: 'Cast & Crew', path: `/projects/${currentProjectId}/cast-crew`, icon: Users }
   ];
 
   const filesMediaItems = [

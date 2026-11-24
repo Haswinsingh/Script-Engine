@@ -8,6 +8,8 @@ import { Scene } from '../models/Scene.js';
 import { Character } from '../models/Character.js';
 import { StoryBeat } from '../models/StoryBeat.js';
 import { Note } from '../models/Note.js';
+import { CatalogItem } from '../models/CatalogItem.js';
+import { ProductionPerson } from '../models/ProductionPerson.js';
 import { connectDB, getDBStatus, memoryStore } from '../config/db.js';
 
 export const seedDatabase = async () => {
@@ -244,6 +246,216 @@ Hold your position. History is about to begin.`,
     }
   ];
 
+  const demoCatalog = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000021'),
+      projectId: demoProject._id,
+      name: 'Vintage Desk Lamp',
+      category: 'Props',
+      description: 'Art Deco brass finish lamp for Dr. Vane’s private quantum observation desk.',
+      itemCode: 'PROP-012',
+      priority: 'High',
+      status: 'Confirmed',
+      associatedScenes: ['Scene 1', 'Scene 2'],
+      shootDays: ['Day 1', 'Day 2'],
+      quantity: 1,
+      responsibleDepartment: 'Art Department',
+      assignedPerson: 'Rohan Sharma',
+      estimatedCost: 2500,
+      actualCost: 2400,
+      vendor: 'Vintage Antiques Hub',
+      notes: 'Requires warm amber LED bulb matching 2700K color temperature.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000022'),
+      projectId: demoProject._id,
+      name: 'Aelia Quantum Coat',
+      category: 'Wardrobe',
+      description: 'Charcoal weather-treated tactical coat with high collar and cyan luminescence trim.',
+      itemCode: 'WARD-004',
+      priority: 'Critical',
+      status: 'In Use',
+      associatedScenes: ['Scene 1', 'Scene 2'],
+      associatedCharacters: ['AELIA'],
+      shootDays: ['Day 1', 'Day 2', 'Day 3'],
+      quantity: 2,
+      responsibleDepartment: 'Costume & Wardrobe',
+      assignedPerson: 'Meera Sen',
+      estimatedCost: 4000,
+      actualCost: 4200,
+      vendor: 'CineWardrobe Studios',
+      notes: 'Hero jacket and stunt double duplicate ready on set.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000023'),
+      projectId: demoProject._id,
+      name: 'Containment Core Chamber',
+      category: 'Locations',
+      description: 'Industrial high-voltage testing facility standing stage with neon conduit matrix.',
+      itemCode: 'LOC-001',
+      priority: 'Critical',
+      status: 'Confirmed',
+      associatedScenes: ['Scene 1', 'Scene 2'],
+      shootDays: ['Day 1', 'Day 2'],
+      quantity: 1,
+      responsibleDepartment: 'Locations',
+      assignedPerson: 'Suresh Menon',
+      estimatedCost: 10000,
+      actualCost: 9500,
+      vendor: 'NeoFilm Stages Complex',
+      notes: 'Sound-dampened soundstage with 3-phase 440V distribution.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000024'),
+      projectId: demoProject._id,
+      name: 'ARRI Alexa Mini LF Package A',
+      category: 'Equipment',
+      description: 'Full frame cinema camera with Signature Prime lenses and wireless Teradek feed.',
+      itemCode: 'EQP-001',
+      priority: 'Critical',
+      status: 'Rented',
+      associatedScenes: ['Scene 1', 'Scene 2'],
+      shootDays: ['Day 1', 'Day 2', 'Day 3'],
+      quantity: 1,
+      responsibleDepartment: 'Camera',
+      assignedPerson: 'Priya Kulkarni',
+      estimatedCost: 15000,
+      actualCost: 14500,
+      rentalCost: 14500,
+      vendor: 'Prime Optics Rental Corp',
+      notes: 'Insured under production equipment float policy.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000025'),
+      projectId: demoProject._id,
+      name: 'Atmospheric Rain FX Rig',
+      category: 'Special Effects (SFX)',
+      description: 'High-pressure continuous rain truss with overhead diffusers outside glass facade.',
+      itemCode: 'SFX-007',
+      priority: 'High',
+      status: 'Required',
+      associatedScenes: ['Scene 1'],
+      shootDays: ['Day 1'],
+      quantity: 1,
+      responsibleDepartment: 'Special Effects (SFX)',
+      assignedPerson: 'Vikram Joshi',
+      estimatedCost: 6000,
+      actualCost: 0,
+      vendor: 'HydroFX Dynamics',
+      notes: 'Water drainage catchment channels inspected.'
+    }
+  ];
+
+  const demoPeople = [
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000031'),
+      projectId: demoProject._id,
+      type: 'cast',
+      name: 'Aarav Singhania',
+      photo: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150',
+      email: 'aarav@creativecast.com',
+      phone: '+91 98200 12345',
+      status: 'Confirmed',
+      characterName: 'KAI',
+      characterType: 'Lead',
+      actingCategory: 'Lead Actor',
+      languages: ['English', 'Hindi'],
+      skills: ['Combat', 'Stunt Driving', 'Teleprompter'],
+      agentName: 'Apex Talent Agency',
+      agentEmail: 'talent@apex.agency',
+      assignedScenes: ['Scene 1', 'Scene 2'],
+      shootDays: ['Day 1', 'Day 2', 'Day 3'],
+      callTime: '06:30 AM',
+      contractStatus: 'Signed',
+      dailyRate: 15000,
+      totalCost: 45000,
+      notes: 'Requires 45 mins makeup for cybernetic ocular prosthetic.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000032'),
+      projectId: demoProject._id,
+      type: 'cast',
+      name: 'Meera Sen',
+      photo: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+      email: 'meera.sen@cinemaarts.com',
+      phone: '+91 98331 67890',
+      status: 'Confirmed',
+      characterName: 'AELIA',
+      characterType: 'Lead',
+      actingCategory: 'Lead Actor',
+      languages: ['English', 'French', 'Bengali'],
+      skills: ['Method Acting', 'Scuba', 'Classical Vocals'],
+      agentName: 'Global Artists Management',
+      agentEmail: 'contact@gam.com',
+      assignedScenes: ['Scene 1', 'Scene 2'],
+      shootDays: ['Day 1', 'Day 2', 'Day 3'],
+      callTime: '06:00 AM',
+      contractStatus: 'Signed',
+      dailyRate: 18000,
+      totalCost: 54000,
+      notes: 'Lead protagonist. All wardrobe tests approved.'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000033'),
+      projectId: demoProject._id,
+      type: 'crew',
+      name: 'Suresh Nair',
+      photo: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150',
+      email: 'suresh.director@scriptengine.ai',
+      phone: '+91 98110 54321',
+      status: 'Confirmed',
+      department: 'Direction',
+      jobTitle: 'Film Director',
+      experience: '14 Years',
+      specialization: 'High-concept Sci-Fi & Psychological Thrillers',
+      assignedResponsibilities: 'Principal direction, dramatic blocking, performance coaching',
+      shootDays: ['Day 1', 'Day 2', 'Day 3', 'Day 4'],
+      dailyRate: 25000,
+      totalCost: 100000,
+      contractStatus: 'Signed',
+      callTime: '06:00 AM'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000034'),
+      projectId: demoProject._id,
+      type: 'crew',
+      name: 'Priya Kulkarni',
+      photo: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150',
+      email: 'priya.dop@opticslab.in',
+      phone: '+91 98450 99887',
+      status: 'Confirmed',
+      department: 'Cinematography',
+      jobTitle: 'Director of Photography (DoP)',
+      experience: '9 Years',
+      specialization: 'Anamorphic framing, neon contrast lighting',
+      assignedResponsibilities: 'Lighting design, camera movement, LUT supervision',
+      shootDays: ['Day 1', 'Day 2', 'Day 3'],
+      dailyRate: 20000,
+      totalCost: 60000,
+      contractStatus: 'Signed',
+      callTime: '06:30 AM'
+    },
+    {
+      _id: new mongoose.Types.ObjectId('65c000000000000000000035'),
+      projectId: demoProject._id,
+      type: 'vendor',
+      name: 'Prime Optics Rental Corp',
+      companyName: 'Prime Optics Rental Corp',
+      contactPerson: 'David Chen',
+      email: 'rentals@primeoptics.com',
+      phone: '+91 98765 43210',
+      status: 'Confirmed',
+      businessCategory: 'Equipment Rentals',
+      website: 'https://primeoptics.com',
+      servicesProvided: 'Cinema cameras, anamorphic lenses, wireless monitors, grip trucks',
+      quotationAmount: 50000,
+      agreedAmount: 48000,
+      paymentStatus: 'Partial',
+      paymentTerms: '50% Advance, balance on wrap',
+      notes: 'Primary equipment partner for CHRONO feature film.'
+    }
+  ];
+
   if (getDBStatus()) {
     try {
       // Check if demo user already exists - NEVER delete existing users or data!
@@ -264,9 +476,21 @@ Hold your position. History is about to begin.`,
         await Character.insertMany(demoCharacters);
         await StoryBeat.insertMany(demoStoryBeats);
         await Note.insertMany(demoNotes);
-        console.log('[Seed] Demo project and assets initialized.');
+        await CatalogItem.insertMany(demoCatalog);
+        await ProductionPerson.insertMany(demoPeople);
+        console.log('[Seed] Demo project, catalog and people initialized.');
       } else {
         console.log('[Seed] Demo project already exists. Preserving all existing project data.');
+        const catCount = await CatalogItem.countDocuments({ projectId: demoProject._id });
+        if (catCount === 0) {
+          await CatalogItem.insertMany(demoCatalog);
+          console.log('[Seed] Seeded initial catalog assets.');
+        }
+        const pplCount = await ProductionPerson.countDocuments({ projectId: demoProject._id });
+        if (pplCount === 0) {
+          await ProductionPerson.insertMany(demoPeople);
+          console.log('[Seed] Seeded initial cast, crew & vendors.');
+        }
       }
 
       console.log('[Seed] Database verification complete.');
@@ -282,6 +506,8 @@ Hold your position. History is about to begin.`,
       memoryStore.characters = demoCharacters;
       memoryStore.storyBeats = demoStoryBeats;
       memoryStore.notes = demoNotes;
+      memoryStore.catalogItems = demoCatalog;
+      memoryStore.people = demoPeople;
       console.log('In-Memory Store initialized with demo data.');
     }
   }

@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/common/Navbar';
+import { Sidebar } from '../components/common/Sidebar';
 import { useAuth } from '../context/AuthContext';
+import { useSidebar } from '../context/SidebarContext';
 import { useTheme, ACCENT_COLORS } from '../context/ThemeContext';
 import {
   Palette,
@@ -18,8 +21,6 @@ import {
   Moon,
   Laptop,
   Check,
-  Search,
-  X,
   RotateCcw,
   Upload,
   Image as ImageIcon,
@@ -147,11 +148,39 @@ export const SettingsPage = () => {
     resetToDefaults
   } = useTheme();
 
+  const { category: urlCategory } = useParams();
+  const navigate = useNavigate();
+  const {
+    activeSettingsTab,
+    setActiveSettingsTab
+  } = useSidebar();
+
   // Navigation & Search State
-  const [activeSection, setActiveSection] = useState('appearance');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const searchInputRef = useRef(null);
+  const [activeSection, setActiveSection] = useState(() => {
+    if (urlCategory) {
+      const match = SETTINGS_SECTIONS.find((s) => s.id === urlCategory.toLowerCase());
+      if (match) return match.id;
+    }
+    return activeSettingsTab || 'appearance';
+  });
+
+
+  // Sync activeSection whenever route param changes (supports browser back/forward & direct links)
+  useEffect(() => {
+    if (urlCategory) {
+      const match = SETTINGS_SECTIONS.find((s) => s.id === urlCategory.toLowerCase());
+      if (match && match.id !== activeSection) {
+        setActiveSection(match.id);
+        setActiveSettingsTab(match.id);
+      }
+    }
+  }, [urlCategory, activeSection, setActiveSettingsTab]);
+
+  const handleSelectCategory = (sectionId) => {
+    setActiveSection(sectionId);
+    setActiveSettingsTab(sectionId);
+    navigate(`/settings/${sectionId}`);
+  };
 
   // Appearance specific states
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -192,20 +221,6 @@ export const SettingsPage = () => {
   const [copiedKey, setCopiedKey] = useState(false);
   const [aiTemperature, setAiTemperature] = useState(() => Number(localStorage.getItem('se_ai_temp')) || 0.6);
 
-  // Global Ctrl+K shortcut listener
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        if (searchInputRef.current) {
-          searchInputRef.current.focus();
-          searchInputRef.current.select();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
 
   // Handle custom image upload with size & type validation
   const handleImageUpload = (e) => {
@@ -277,183 +292,58 @@ export const SettingsPage = () => {
     setTimeout(() => setResetSuccessNotice(false), 3500);
   };
 
-  // Filter settings navigation items based on search query
-  const filteredNavItems = SETTINGS_SECTIONS.filter((item) =>
-    item.label.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const activeSectionObj = SETTINGS_SECTIONS.find((s) => s.id === activeSection) || SETTINGS_SECTIONS[0];
 
   return (
     <div className="studio-app-root">
       <Navbar />
 
-      <div className="studio-settings-layout">
+      <div className="studio-workspace-container studio-settings-layout">
         {/* =========================================================
-            LEFT SETTINGS SIDEBAR
+            1. PRIMARY PERSISTENT MAIN APPLICATION SIDEBAR
             ========================================================= */}
-        <aside className={`settings-sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
-          <div>
-            {/* Studio Brand Header */}
-            <div className="settings-sidebar-brand">
-              <div className="settings-brand-info">
-                <img
-                  src="/script-engine-logo.png"
-                  alt="Script Engine"
-                  className="settings-brand-logo"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                  }}
-                />
-                {!isSidebarCollapsed && (
-                  <div className="settings-brand-titles">
-                    <span className="settings-brand-title">Script Engine</span>
-                    <span className="settings-brand-subtitle">Creative Workspace</span>
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-                className="neu-glass-btn"
-                style={{
-                  padding: '6px 8px',
-                  borderRadius: '10px',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer'
-                }}
-                title={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-                aria-label={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-              >
-                {isSidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-              </button>
-            </div>
-
-            {/* Settings Navigation Group */}
-            <div style={{ marginTop: '14px' }}>
-              {!isSidebarCollapsed && (
-                <div className="settings-nav-section-title">Settings</div>
-              )}
-              {filteredNavItems
-                .filter((item) => item.category === 'settings')
-                .map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveSection(item.id)}
-                      className={`settings-nav-item ${isActive ? 'active' : ''}`}
-                      title={item.label}
-                    >
-                      <Icon size={17} className="icon" />
-                      {!isSidebarCollapsed && <span className="label">{item.label}</span>}
-                    </button>
-                  );
-                })}
-            </div>
-
-            {/* User Navigation Group */}
-            <div style={{ marginTop: '16px' }}>
-              {!isSidebarCollapsed && (
-                <div className="settings-nav-section-title">Preferences</div>
-              )}
-              {filteredNavItems
-                .filter((item) => item.category === 'user')
-                .map((item) => {
-                  const Icon = item.icon;
-                  const isActive = activeSection === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setActiveSection(item.id)}
-                      className={`settings-nav-item ${isActive ? 'active' : ''}`}
-                      title={item.label}
-                    >
-                      <Icon size={17} className="icon" />
-                      {!isSidebarCollapsed && <span className="label">{item.label}</span>}
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-
-          {/* Bottom Sidebar Status Badge */}
-          {!isSidebarCollapsed && (
-            <div
-              style={{
-                padding: '16px 18px',
-                borderTop: '1px solid var(--border-subtle)',
-                fontSize: '0.75rem',
-                color: 'var(--text-dim)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between'
-              }}
-            >
-              <span>v2.5 Production</span>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  color: 'var(--color-cyan)',
-                  fontWeight: 600
-                }}
-              >
-                <span
-                  style={{
-                    width: '6px',
-                    height: '6px',
-                    borderRadius: '50%',
-                    backgroundColor: 'var(--color-cyan)',
-                    boxShadow: '0 0 6px var(--color-cyan)'
-                  }}
-                />
-                Online
-              </span>
-            </div>
-          )}
-        </aside>
+        <Sidebar />
 
         {/* =========================================================
-            MAIN SETTINGS WORKSPACE
+            2. MAIN SETTINGS WORKSPACE (NO SECOND PERMANENT SIDEBAR)
             ========================================================= */}
         <main className="settings-main-workspace">
           {/* Header Bar */}
           <div className="settings-main-header">
             <div className="settings-header-left">
-              <h1 className="settings-page-title">Studio Settings</h1>
+              <div className="settings-breadcrumb">
+                <span className="settings-breadcrumb-root">Studio Settings</span>
+                <span className="settings-breadcrumb-sep">/</span>
+                <span className="settings-breadcrumb-active">{activeSectionObj.label}</span>
+              </div>
+              <h1 className="settings-page-title">{activeSectionObj.label}</h1>
               <p className="settings-page-subtitle">
                 Customize your workspace, appearance, editor preferences, and account security.
               </p>
             </div>
 
-            {/* Search Input aligned to upper-right */}
-            <div className="settings-search-box">
-              <Search size={16} color="var(--text-dim)" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search settings..."
-                className="settings-search-input"
-                aria-label="Search studio settings"
-              />
-              {searchQuery ? (
+          </div>
+
+          {/* Horizontal Category Nav Pill Bar */}
+          <div className="settings-category-pill-bar" role="tablist" aria-label="Settings Sections">
+            {SETTINGS_SECTIONS.map((section) => {
+              const Icon = section.icon;
+              const isActive = activeSection === section.id;
+              return (
                 <button
+                  key={section.id}
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  style={{ background: 'none', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0 }}
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectCategory(section.id)}
+                  className={`settings-pill-tab ${isActive ? 'active' : ''}`}
+                  title={section.label}
                 >
-                  <X size={14} />
+                  <Icon size={14} className="pill-icon" />
+                  <span>{section.label}</span>
                 </button>
-              ) : (
-                <span className="settings-search-kbd">Ctrl K</span>
-              )}
-            </div>
+              );
+            })}
           </div>
 
           {/* Reset Success Banner */}

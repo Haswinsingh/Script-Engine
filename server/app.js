@@ -25,6 +25,9 @@ import shareRoutes from './routes/shareRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
+import catalogRoutes from './routes/catalogRoutes.js';
+import peopleRoutes from './routes/peopleRoutes.js';
+import scriptDiscoveryRoutes from './routes/scriptDiscoveryRoutes.js';
 
 const app = express();
 
@@ -35,7 +38,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ONLINE',
-    system: 'SCRIPT ENGINE AI API v2.4',
+    system: 'SCRIPT ENGINE AI API v2.5',
     timestamp: new Date()
   });
 });
@@ -54,6 +57,13 @@ app.use('/api/share', shareRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/projects/:projectId/catalog', catalogRoutes);
+app.use('/api/catalog', catalogRoutes);
+app.use('/api/projects/:projectId/people', peopleRoutes);
+app.use('/api/people', peopleRoutes);
+app.use('/api/projects/:projectId/cast-crew', peopleRoutes);
+app.use('/api/cast-crew', peopleRoutes);
+app.use('/api/discovery', scriptDiscoveryRoutes);
 
 app.use(errorHandler);
 

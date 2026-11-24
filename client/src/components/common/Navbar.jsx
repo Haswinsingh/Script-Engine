@@ -24,6 +24,7 @@ import {
 
 import { useSidebar } from '../../context/SidebarContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSearch } from '../../context/SearchContext';
 
 export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
   const navigate = useNavigate();
@@ -32,6 +33,7 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
   const { activeProject, saveStatus } = useProject();
   const { isCollapsed, toggleSidebar, isEditorSidebarOpen, toggleEditorSidebar, isMobileOpen } = useSidebar();
   const { theme, toggleTheme, resolvedTheme, isLight } = useTheme();
+  const { openGlobalSearch } = useSearch();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
   const isEditorPage = location.pathname.includes('/editor');
@@ -271,9 +273,10 @@ export const Navbar = ({ onReplayIntro, onToggleSidebar, onFeaturesClick }) => {
           /* Workspace / Dashboard view: Search, Notifications bell, and Profile Avatar */
           <>
             <button
-              onClick={() => navigate('/search')}
+              onClick={() => (openGlobalSearch ? openGlobalSearch() : navigate('/search'))}
               className="control-btn"
-              title="Global Search"
+              title="Global Script Discovery (Ctrl + K)"
+              aria-label="Global Script Discovery"
             >
               <Search size={14} />
             </button>

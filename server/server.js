@@ -30,6 +30,10 @@ import shareRoutes from './routes/shareRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import supportRoutes from './routes/supportRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
+import catalogRoutes from './routes/catalogRoutes.js';
+import peopleRoutes from './routes/peopleRoutes.js';
+import scriptDiscoveryRoutes from './routes/scriptDiscoveryRoutes.js';
+import { seedScriptDiscovery } from './seed/scriptDiscoverySeed.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -87,6 +91,13 @@ app.use('/api/share', shareRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/search', searchRoutes);
+app.use('/api/projects/:projectId/catalog', catalogRoutes);
+app.use('/api/catalog', catalogRoutes);
+app.use('/api/projects/:projectId/people', peopleRoutes);
+app.use('/api/people', peopleRoutes);
+app.use('/api/projects/:projectId/cast-crew', peopleRoutes);
+app.use('/api/cast-crew', peopleRoutes);
+app.use('/api/discovery', scriptDiscoveryRoutes);
 
 // Global Error Handler
 app.use(errorHandler);
@@ -105,6 +116,7 @@ const startServer = async () => {
   try {
     await connectDB();
     await seedDatabase();
+    await seedScriptDiscovery();
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`=================================================`);

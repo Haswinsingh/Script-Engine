@@ -39,6 +39,8 @@ import { AIPage } from './pages/AIPage';
 import { NotesPage } from './pages/NotesPage';
 import { ExportPage } from './pages/ExportPage';
 import { SharePage } from './pages/SharePage';
+import { CatalogPage } from './pages/CatalogPage';
+import { CastCrewPage } from './pages/CastCrewPage';
 
 import { ProfilePage } from './pages/ProfilePage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -46,6 +48,8 @@ import { TrashPage } from './pages/TrashPage';
 import { SupportPage } from './pages/SupportPage';
 import { SearchPage } from './pages/SearchPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { SearchProvider } from './context/SearchContext';
+import { GlobalSearchModal } from './components/search/GlobalSearchModal';
 
 
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -99,6 +103,7 @@ function AppContent() {
   return (
     <div className="app-root-container">
       <BrandWatermark />
+      <GlobalSearchModal />
 
       {/* =====================================================
           INTRO ANIMATION
@@ -267,6 +272,33 @@ function AppContent() {
         />
 
         <Route
+          path="/projects/:projectId/catalog"
+          element={
+            <ProtectedRoute>
+              <CatalogPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/projects/:projectId/cast-crew"
+          element={
+            <ProtectedRoute>
+              <CastCrewPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/projects/:projectId/people"
+          element={
+            <ProtectedRoute>
+              <CastCrewPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/projects/:projectId/story"
           element={
             <ProtectedRoute>
@@ -344,6 +376,15 @@ function AppContent() {
         />
 
         <Route
+          path="/settings/:category"
+          element={
+            <ProtectedRoute>
+              <SettingsPage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="/trash"
           element={
             <ProtectedRoute>
@@ -411,7 +452,9 @@ export default function App() {
         <AuthProvider>
           <SidebarProvider>
             <ProjectProvider>
-              <AppContent />
+              <SearchProvider>
+                <AppContent />
+              </SearchProvider>
             </ProjectProvider>
           </SidebarProvider>
         </AuthProvider>
