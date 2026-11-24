@@ -6,7 +6,7 @@ import { ScreenplayImageBlock } from './ScreenplayImageBlock';
 import { uploadProjectFile } from '../../services/fileService';
 import { api } from '../../services/api';
 import './inline-image.css';
-import { ZoomIn, ZoomOut, Maximize, Minimize, Download, ChevronDown, Plus, FileText, Info, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize, Minimize, Download, ChevronDown, Plus, FileText, Info, X, ImagePlus, AlertTriangle } from 'lucide-react';
 
 // Helper: Normalize tool types
 const normalizeType = (type) => {
@@ -15,9 +15,33 @@ const normalizeType = (type) => {
   return type;
 };
 
+// Helper: Extract natural image dimensions and aspect ratio from a File/Blob
+const extractImageDimensions = (file) => {
+  return new Promise((resolve) => {
+    try {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        const naturalWidth = img.naturalWidth || 800;
+        const naturalHeight = img.naturalHeight || 600;
+        const aspectRatio = Number((naturalWidth / Math.max(1, naturalHeight)).toFixed(3));
+        URL.revokeObjectURL(objectUrl);
+        resolve({ naturalWidth, naturalHeight, aspectRatio });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve({ naturalWidth: 800, naturalHeight: 600, aspectRatio: 1.333 });
+      };
+      img.src = objectUrl;
+    } catch (e) {
+      resolve({ naturalWidth: 800, naturalHeight: 600, aspectRatio: 1.333 });
+    }
+  });
+};
+
 // Create a unique block object
 const createBlock = (type = 'action', text = '', extra = {}) => ({
-  id: 'blk_' + Math.random().toString(36).substr(2, 9),
+  id: extra.id || ('blk_' + Math.random().toString(36).substr(2, 9)),
   type: normalizeType(type),
   text,
   isPageBreak: !!extra.isPageBreak,
@@ -31,7 +55,16 @@ const createBlock = (type = 'action', text = '', extra = {}) => ({
   description: extra.description || '',
   category: extra.category || 'Scene References',
   alignment: extra.alignment || 'center',
-  width: extra.width || 70
+  width: extra.width !== undefined ? Number(extra.width) : 70,
+  height: extra.height !== undefined ? Number(extra.height) : undefined,
+  aspectRatio: extra.aspectRatio !== undefined ? Number(extra.aspectRatio) : undefined,
+  naturalWidth: extra.naturalWidth !== undefined ? Number(extra.naturalWidth) : undefined,
+  naturalHeight: extra.naturalHeight !== undefined ? Number(extra.naturalHeight) : undefined,
+  wrapMode: extra.wrapMode || 'inline',
+  rotation: extra.rotation !== undefined ? Number(extra.rotation) : 0,
+  cropAspect: extra.cropAspect || 'original',
+  isUploading: !!extra.isUploading,
+  uploadError: !!extra.uploadError
 });
 
 // Parser: Converts raw screenplay text into structured blocks
@@ -191,13 +224,21 @@ export const serializeBlocksToText = (blocks) => {
       }
       if (b.type === 'image') {
         const payload = {
+          id: b.id,
           fileId: b.fileId || '',
           url: b.url || '',
           caption: b.caption || '',
           description: b.description || '',
           category: b.category || 'Scene References',
           alignment: b.alignment || 'center',
-          width: b.width || 70
+          width: b.width !== undefined ? Number(b.width) : 70,
+          height: b.height !== undefined ? Number(b.height) : undefined,
+          aspectRatio: b.aspectRatio !== undefined ? Number(b.aspectRatio) : undefined,
+          naturalWidth: b.naturalWidth !== undefined ? Number(b.naturalWidth) : undefined,
+          naturalHeight: b.naturalHeight !== undefined ? Number(b.naturalHeight) : undefined,
+          wrapMode: b.wrapMode || 'inline',
+          rotation: b.rotation !== undefined ? Number(b.rotation) : 0,
+          cropAspect: b.cropAspect || 'original'
         };
         return prefix + `[[INLINE_IMAGE:${JSON.stringify(payload)}]]`;
       }
@@ -254,7 +295,8 @@ export const ScreenplayEditor = ({
   saveStatus,
   onExport,
   editorMode,
-  projectId
+  projectId,
+  onOpenFilesDrawer
 }) => {
   const [blocks, setBlocks] = useState(() => parseTextToBlocks(content));
   const [activeBlockId, setActiveBlockId] = useState(null);
@@ -267,7 +309,13 @@ export const ScreenplayEditor = ({
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [replacingBlockId, setReplacingBlockId] = useState(null);
   const [selectedImageBlockId, setSelectedImageBlockId] = useState(null);
-  const [dragOverBlockId, setDragOverBlockId] = useState(null);
+
+  // Drag & Drop Image Insertion State
+  const [isDraggingOverEditor, setIsDraggingOverEditor] = useState(false);
+  const [dropTarget, setDropTarget] = useState(null); // { index: number, blockId: string | null, position: 'before' | 'after', pageNumber: number }
+  const [uploadToast, setUploadToast] = useState(null); // { text: string, type: 'error' | 'warning' | 'success' }
+  const dragDepthRef = useRef(0);
+  const autoScrollRafRef = useRef(null);
 
   const handleCloseShortcuts = () => {
     setIsShortcutsClosing(true);
@@ -458,10 +506,22 @@ export const ScreenplayEditor = ({
 
       let blockWeight = 1;
       if (block.type === 'image') {
-        const w = block.width || 70;
-        const baseLines = Math.round((w / 100) * 18);
-        const captionLines = (block.caption || block.description) ? 3 : 0;
-        blockWeight = Math.max(8, baseLines + captionLines);
+        if (block.wrapMode === 'behind' || block.wrapMode === 'front') {
+          blockWeight = 0;
+        } else {
+          // Printable area width is 6.25in (~600px). Standard screenplay line height is ~16.5px (54 lines/page)
+          const widthPercent = Math.min(100, Math.max(20, block.width !== undefined ? Number(block.width) : 70));
+          const renderedWidthPx = (widthPercent / 100) * 600;
+          let ar = Number(block.aspectRatio) || 1.777;
+          if (block.rotation === 90 || block.rotation === 270) {
+            ar = 1 / Math.max(0.01, ar);
+          }
+          let renderedHeightPx = block.height ? Number(block.height) : (renderedWidthPx / ar);
+          renderedHeightPx = Math.min(540, Math.max(60, renderedHeightPx));
+          const imageLines = Math.ceil(renderedHeightPx / 16.5);
+          const captionLines = (block.caption ? 1 : 0) + (block.description ? 1 : 0);
+          blockWeight = Math.min(48, imageLines + captionLines + 1);
+        }
       } else {
         // Accurately count wrapped lines and hard newlines
         const rawText = block.text || '';
@@ -590,7 +650,14 @@ export const ScreenplayEditor = ({
       description: imageData.description || '',
       category: imageData.category || 'Scene References',
       alignment: imageData.alignment || 'center',
-      width: imageData.width || 70
+      width: imageData.width !== undefined ? imageData.width : 70,
+      height: imageData.height,
+      aspectRatio: imageData.aspectRatio,
+      naturalWidth: imageData.naturalWidth,
+      naturalHeight: imageData.naturalHeight,
+      wrapMode: imageData.wrapMode || 'inline',
+      rotation: imageData.rotation || 0,
+      cropAspect: imageData.cropAspect || 'original'
     });
 
     if (replacingBlockId) {
@@ -623,7 +690,14 @@ export const ScreenplayEditor = ({
       description: imageData.description || '',
       category: imageData.category || 'Scene References',
       alignment: imageData.alignment || 'center',
-      width: imageData.width || 70
+      width: imageData.width !== undefined ? imageData.width : 70,
+      height: imageData.height,
+      aspectRatio: imageData.aspectRatio,
+      naturalWidth: imageData.naturalWidth,
+      naturalHeight: imageData.naturalHeight,
+      wrapMode: imageData.wrapMode || 'inline',
+      rotation: imageData.rotation || 0,
+      cropAspect: imageData.cropAspect || 'original'
     });
 
     const newBlocks = [...blocks];
@@ -669,43 +743,499 @@ export const ScreenplayEditor = ({
     setIsImageModalOpen(true);
   }, []);
 
-  // Clipboard Paste Support (Ctrl+V with an image)
+  // Auto-scroll while dragging near viewport / container edges
+  const handleAutoScroll = useCallback((clientY) => {
+    if (autoScrollRafRef.current) {
+      cancelAnimationFrame(autoScrollRafRef.current);
+      autoScrollRafRef.current = null;
+    }
+
+    const scrollContainer = scrollAreaRef.current || window;
+    const isWindow = scrollContainer === window;
+    const viewportHeight = isWindow ? window.innerHeight : scrollContainer.clientHeight;
+    const threshold = 90;
+
+    let scrollSpeed = 0;
+    if (clientY < threshold) {
+      scrollSpeed = -Math.round(((threshold - clientY) / threshold) * 22);
+    } else if (clientY > viewportHeight - threshold) {
+      scrollSpeed = Math.round(((clientY - (viewportHeight - threshold)) / threshold) * 22);
+    }
+
+    if (scrollSpeed !== 0) {
+      const scrollStep = () => {
+        if (isWindow) {
+          window.scrollBy({ top: scrollSpeed, behavior: 'auto' });
+        } else {
+          scrollContainer.scrollTop += scrollSpeed;
+        }
+      };
+      autoScrollRafRef.current = requestAnimationFrame(scrollStep);
+    }
+  }, []);
+
+  const stopAutoScroll = useCallback(() => {
+    if (autoScrollRafRef.current) {
+      cancelAnimationFrame(autoScrollRafRef.current);
+      autoScrollRafRef.current = null;
+    }
+  }, []);
+
+  // Prevent default browser file-opening navigation when dropping a file outside valid drop targets
+  useEffect(() => {
+    const handleWindowDragOver = (e) => {
+      e.preventDefault();
+    };
+    const handleWindowDrop = (e) => {
+      e.preventDefault();
+      setIsDraggingOverEditor(false);
+      setDropTarget(null);
+      dragDepthRef.current = 0;
+      stopAutoScroll();
+    };
+
+    window.addEventListener('dragover', handleWindowDragOver);
+    window.addEventListener('drop', handleWindowDrop);
+    return () => {
+      window.removeEventListener('dragover', handleWindowDragOver);
+      window.removeEventListener('drop', handleWindowDrop);
+    };
+  }, [stopAutoScroll]);
+
+  // Drag-and-drop boundary and indicator handlers
+  const handleEditorDragEnter = useCallback((e) => {
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    if (dragDepthRef.current === 1) {
+      setIsDraggingOverEditor(true);
+    }
+  }, []);
+
+  const handleEditorDragLeave = useCallback((e) => {
+    e.preventDefault();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDraggingOverEditor(false);
+      setDropTarget(null);
+      stopAutoScroll();
+    }
+  }, [stopAutoScroll]);
+
+  const handleBlockDragOver = useCallback((e, blockId, globalIndex, pageNumber) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    handleAutoScroll(e.clientY);
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const isTopHalf = e.clientY < rect.top + rect.height / 2;
+    const insertIndex = isTopHalf ? globalIndex : globalIndex + 1;
+
+    setDropTarget({
+      index: insertIndex,
+      blockId,
+      position: isTopHalf ? 'before' : 'after',
+      pageNumber
+    });
+  }, [handleAutoScroll]);
+
+  const handlePageEmptyDragOver = useCallback((e, pageBlocks, pageNumber) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    handleAutoScroll(e.clientY);
+
+    if (!pageBlocks || pageBlocks.length === 0) {
+      setDropTarget({ index: blocks.length, blockId: null, position: 'after', pageNumber });
+      return;
+    }
+
+    // Inspect actual block drop zones on this page to find the block closest to e.clientY
+    const pageEl = e.currentTarget;
+    const blockEls = Array.from(pageEl.querySelectorAll('.screenplay-block-drop-zone[data-block-id]'));
+
+    if (blockEls.length === 0) {
+      const lastBlock = pageBlocks[pageBlocks.length - 1];
+      const lastGlobalIdx = blocks.findIndex((b) => b.id === lastBlock.id);
+      const insertIndex = lastGlobalIdx !== -1 ? lastGlobalIdx + 1 : blocks.length;
+
+      setDropTarget({
+        index: insertIndex,
+        blockId: lastBlock.id,
+        position: 'after',
+        pageNumber
+      });
+      return;
+    }
+
+    // Find closest block element based on cursor Y coordinate
+    let closestEl = null;
+    let minDistance = Infinity;
+    let isBefore = false;
+
+    for (const el of blockEls) {
+      const rect = el.getBoundingClientRect();
+      const midY = rect.top + rect.height / 2;
+      const dist = Math.abs(e.clientY - midY);
+
+      if (dist < minDistance) {
+        minDistance = dist;
+        closestEl = el;
+        isBefore = e.clientY < midY;
+      }
+    }
+
+    if (closestEl) {
+      const targetBlockId = closestEl.getAttribute('data-block-id');
+      const targetGlobalIndexStr = closestEl.getAttribute('data-global-index');
+      const targetGlobalIndex = targetGlobalIndexStr ? parseInt(targetGlobalIndexStr, 10) : -1;
+      const safeGlobalIndex = targetGlobalIndex !== -1 ? targetGlobalIndex : blocks.findIndex((b) => b.id === targetBlockId);
+      const insertIndex = isBefore ? safeGlobalIndex : safeGlobalIndex + 1;
+
+      setDropTarget({
+        index: insertIndex,
+        blockId: targetBlockId,
+        position: isBefore ? 'before' : 'after',
+        pageNumber
+      });
+    }
+  }, [blocks, handleAutoScroll]);
+
+  // Handle Drag & Drop Drop Event (Files, Internal Blocks, Project Files)
+  const handleDrop = useCallback(async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    stopAutoScroll();
+    dragDepthRef.current = 0;
+    setIsDraggingOverEditor(false);
+
+    const targetIndex = (dropTarget && typeof dropTarget.index === 'number')
+      ? dropTarget.index
+      : (activeBlockIndex !== -1 ? activeBlockIndex + 1 : blocks.length);
+
+    setDropTarget(null);
+
+    // 1. Internal re-ordering (dragging an existing screenplay image block)
+    const rawJson = e.dataTransfer.getData('application/json');
+    if (rawJson) {
+      try {
+        const parsed = JSON.parse(rawJson);
+        if (parsed.type === 'se_internal_image_block' && parsed.blockId) {
+          const oldIndex = blocks.findIndex((b) => b.id === parsed.blockId);
+          if (oldIndex !== -1) {
+            const newBlocks = [...blocks];
+            const [movedBlock] = newBlocks.splice(oldIndex, 1);
+            const destinationIndex = oldIndex < targetIndex ? targetIndex - 1 : targetIndex;
+            const clampedIndex = Math.max(0, Math.min(newBlocks.length, destinationIndex));
+            newBlocks.splice(clampedIndex, 0, movedBlock);
+            updateBlocksAndEmit(newBlocks, true);
+            setActiveBlockId(movedBlock.id);
+            setSelectedImageBlockId(movedBlock.id);
+            return;
+          }
+        }
+
+        // 2. Project Files card drop (from Project Files drawer or Files page)
+        if (parsed.type === 'se_project_file' && parsed.file) {
+          const f = parsed.file;
+          handleInsertImageAt({
+            fileId: f.fileId || f._id,
+            url: f.url,
+            caption: f.caption || f.originalName,
+            description: f.description || '',
+            category: f.category || 'Scene References',
+            alignment: 'center',
+            width: 70
+          }, targetIndex);
+          return;
+        }
+      } catch (err) {
+        console.warn('Drop JSON parse error:', err);
+      }
+    }
+
+    // 3. External Files from Windows File Explorer / desktop / downloads
+    const files = Array.from(e.dataTransfer.files || []);
+    if (files.length === 0) return;
+
+    // Validate MIME types
+    const validImages = files.filter((f) => f.type && f.type.startsWith('image/'));
+    if (validImages.length === 0) {
+      setUploadToast({
+        text: 'Unsupported file type. Please drop PNG, JPG, WebP, or GIF images.',
+        type: 'error'
+      });
+      setTimeout(() => setUploadToast(null), 4000);
+      return;
+    }
+
+    if (validImages.length < files.length) {
+      setUploadToast({
+        text: `Skipped ${files.length - validImages.length} non-image file(s). Only images can be inserted.`,
+        type: 'warning'
+      });
+      setTimeout(() => setUploadToast(null), 4000);
+    }
+
+    // Validate size (max 25MB)
+    const MAX_SIZE = 25 * 1024 * 1024;
+    const sizeValidImages = validImages.filter((f) => f.size <= MAX_SIZE);
+    if (sizeValidImages.length < validImages.length) {
+      setUploadToast({
+        text: 'Some images exceed the 25MB limit and were skipped.',
+        type: 'error'
+      });
+      setTimeout(() => setUploadToast(null), 4000);
+    }
+
+    if (sizeValidImages.length === 0) return;
+
+    // Optimistic Insertion: Create blocks immediately with local blob previews
+    const createdOptimistic = [];
+    const pendingUploads = [];
+
+    for (let i = 0; i < sizeValidImages.length; i++) {
+      const file = sizeValidImages[i];
+      const optimisticId = 'blk_' + Math.random().toString(36).substr(2, 9);
+      const localUrl = URL.createObjectURL(file);
+      const caption = file.name ? file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') : 'Pasted Reference';
+
+      const optimisticBlock = createBlock('image', '', {
+        id: optimisticId,
+        url: localUrl,
+        fileId: '',
+        caption,
+        description: '',
+        category: 'Scene References',
+        alignment: 'center',
+        width: 70,
+        wrapMode: 'inline',
+        rotation: 0,
+        cropAspect: 'original',
+        isUploading: true
+      });
+
+      createdOptimistic.push(optimisticBlock);
+      pendingUploads.push({ file, blockId: optimisticId, localUrl, caption });
+    }
+
+    // Immediately insert optimistic blocks at exact targetIndex
+    const insertAt = Math.max(0, Math.min(blocks.length, targetIndex));
+    const newBlocks = [...blocks];
+    newBlocks.splice(insertAt, 0, ...createdOptimistic);
+    updateBlocksAndEmit(newBlocks, true);
+
+    if (createdOptimistic.length > 0) {
+      setActiveBlockId(createdOptimistic[0].id);
+      setSelectedImageBlockId(createdOptimistic[0].id);
+    }
+
+    // Upload files asynchronously in background and update block state
+    for (const item of pendingUploads) {
+      (async () => {
+        try {
+          const dims = await extractImageDimensions(item.file);
+          const uploaded = await uploadProjectFile(projectId || 'demo', {
+            file: item.file,
+            category: 'Scene References',
+            caption: item.caption
+          });
+
+          setBlocks((currentBlocks) => {
+            const updated = currentBlocks.map((b) => {
+              if (b.id === item.blockId) {
+                return {
+                  ...b,
+                  fileId: uploaded.fileId || uploaded._id,
+                  url: uploaded.url,
+                  naturalWidth: dims.naturalWidth,
+                  naturalHeight: dims.naturalHeight,
+                  aspectRatio: dims.aspectRatio,
+                  isUploading: false,
+                  uploadError: false
+                };
+              }
+              return b;
+            });
+            updateBlocksAndEmit(updated, false);
+            return updated;
+          });
+          URL.revokeObjectURL(item.localUrl);
+        } catch (uploadErr) {
+          console.error('Async upload failed for block:', item.blockId, uploadErr);
+          setBlocks((currentBlocks) => {
+            const updated = currentBlocks.map((b) => {
+              if (b.id === item.blockId) {
+                return {
+                  ...b,
+                  isUploading: false,
+                  uploadError: true
+                };
+              }
+              return b;
+            });
+            updateBlocksAndEmit(updated, false);
+            return updated;
+          });
+          setUploadToast({
+            text: 'Image upload failed. You can retry from the image card.',
+            type: 'error'
+          });
+          setTimeout(() => setUploadToast(null), 4000);
+        }
+      })();
+    }
+  }, [blocks, dropTarget, activeBlockIndex, projectId, handleInsertImageAt, stopAutoScroll, updateBlocksAndEmit]);
+
+  // Retry failed upload for an image block
+  const handleRetryUpload = useCallback(async (blockId) => {
+    const block = blocks.find((b) => b.id === blockId);
+    if (!block) return;
+
+    if (block.url && block.url.startsWith('blob:')) {
+      try {
+        setBlocks((currentBlocks) => {
+          return currentBlocks.map((b) => (b.id === blockId ? { ...b, isUploading: true, uploadError: false } : b));
+        });
+        const res = await fetch(block.url);
+        const blob = await res.blob();
+        const file = new File([blob], (block.caption || 'image') + '.png', { type: blob.type || 'image/png' });
+        const uploaded = await uploadProjectFile(projectId || 'demo', {
+          file,
+          category: block.category || 'Scene References',
+          caption: block.caption
+        });
+        setBlocks((currentBlocks) => {
+          const updated = currentBlocks.map((b) => {
+            if (b.id === blockId) {
+              return {
+                ...b,
+                fileId: uploaded.fileId || uploaded._id,
+                url: uploaded.url,
+                isUploading: false,
+                uploadError: false
+              };
+            }
+            return b;
+          });
+          updateBlocksAndEmit(updated, false);
+          return updated;
+        });
+      } catch (err) {
+        setBlocks((currentBlocks) => {
+          return currentBlocks.map((b) => (b.id === blockId ? { ...b, isUploading: false, uploadError: true } : b));
+        });
+      }
+    } else {
+      handleReplaceImage(blockId);
+    }
+  }, [blocks, projectId, handleReplaceImage, updateBlocksAndEmit]);
+
+  // Clipboard Paste Support (Ctrl+V with an image or intra-document image copy)
   useEffect(() => {
     const handleWindowPaste = async (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
 
+      // 1. Check for native clipboard image blob/file (e.g., screenshot or copied image file)
+      let imageFile = null;
       for (let i = 0; i < items.length; i++) {
         if (items[i].type.startsWith('image/')) {
-          const file = items[i].getAsFile();
-          if (file) {
-            e.preventDefault();
-            try {
-              const uploaded = await uploadProjectFile(projectId || 'demo', {
-                file,
-                category: 'Scene References',
-                caption: 'Pasted Reference Image'
-              });
-              handleInsertImage({
-                fileId: uploaded.fileId || uploaded._id,
-                url: uploaded.url,
-                caption: 'Pasted Reference Image',
-                category: 'Scene References',
-                alignment: 'center',
-                width: 70
-              });
-            } catch (err) {
-              console.error('Failed to upload pasted image:', err);
-            }
-            break;
-          }
+          imageFile = items[i].getAsFile();
+          if (imageFile) break;
         }
+      }
+
+      if (imageFile) {
+        e.preventDefault();
+        try {
+          const dims = await extractImageDimensions(imageFile);
+          const uploaded = await uploadProjectFile(projectId || 'demo', {
+            file: imageFile,
+            category: 'Scene References',
+            caption: imageFile.name && !imageFile.name.startsWith('image') ? imageFile.name.replace(/\.[^/.]+$/, '') : ''
+          });
+          handleInsertImage({
+            fileId: uploaded.fileId || uploaded._id,
+            url: uploaded.url,
+            caption: uploaded.caption || '',
+            description: uploaded.description || '',
+            category: uploaded.category || 'Scene References',
+            alignment: 'center',
+            width: 70,
+            naturalWidth: dims.naturalWidth,
+            naturalHeight: dims.naturalHeight,
+            aspectRatio: dims.aspectRatio,
+            wrapMode: 'inline',
+            rotation: 0,
+            cropAspect: 'original'
+          });
+        } catch (err) {
+          console.error('Failed to upload pasted image:', err);
+        }
+        return;
+      }
+
+      // 2. Intra-document copy/paste (Ctrl+C / Ctrl+V of an existing image block)
+      const isInputActive = ['input', 'textarea'].includes(document.activeElement?.tagName?.toLowerCase());
+      const textContent = e.clipboardData?.getData('text/plain');
+      const copiedBlockJson = localStorage.getItem('se_clipboard_image_block');
+
+      if (!isInputActive && !textContent && copiedBlockJson) {
+        try {
+          const copiedBlock = JSON.parse(copiedBlockJson);
+          if (copiedBlock && copiedBlock.url) {
+            e.preventDefault();
+            handleInsertImage({
+              fileId: copiedBlock.fileId,
+              url: copiedBlock.url,
+              caption: copiedBlock.caption || '',
+              description: copiedBlock.description || '',
+              category: copiedBlock.category || 'Scene References',
+              alignment: copiedBlock.alignment || 'center',
+              width: copiedBlock.width || 70,
+              height: copiedBlock.height,
+              aspectRatio: copiedBlock.aspectRatio,
+              naturalWidth: copiedBlock.naturalWidth,
+              naturalHeight: copiedBlock.naturalHeight,
+              wrapMode: copiedBlock.wrapMode || 'inline',
+              rotation: copiedBlock.rotation || 0,
+              cropAspect: copiedBlock.cropAspect || 'original'
+            });
+            return;
+          }
+        } catch (err) {}
       }
     };
 
     window.addEventListener('paste', handleWindowPaste);
     return () => window.removeEventListener('paste', handleWindowPaste);
   }, [projectId, handleInsertImage]);
+
+  // Handle Ctrl+C / Ctrl+X on selected image block (preserves block in clipboard without re-uploading)
+  useEffect(() => {
+    const handleCopyCut = (e) => {
+      const tag = document.activeElement?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+
+      if (selectedImageBlockId) {
+        const blockToCopy = blocks.find((b) => b.id === selectedImageBlockId);
+        if (blockToCopy) {
+          localStorage.setItem('se_clipboard_image_block', JSON.stringify(blockToCopy));
+          if (e.type === 'cut') {
+            handleDeleteImageBlock(selectedImageBlockId);
+          }
+        }
+      }
+    };
+
+    window.addEventListener('copy', handleCopyCut);
+    window.addEventListener('cut', handleCopyCut);
+    return () => {
+      window.removeEventListener('copy', handleCopyCut);
+      window.removeEventListener('cut', handleCopyCut);
+    };
+  }, [selectedImageBlockId, blocks, handleDeleteImageBlock]);
 
   // Handle insertFileId from query parameter (Two-way sync from Files section)
   useEffect(() => {
@@ -1102,7 +1632,10 @@ export const ScreenplayEditor = ({
               // unless the user is actively typing in it.
               if (renderablePages.length > 1) {
                 const lastPage = renderablePages[renderablePages.length - 1];
-                const hasContent = lastPage.some((block) => block.text && block.text.trim().length > 0);
+                const hasContent = lastPage.some((block) => 
+                  (block.type === 'image' && (block.url || block.fileId || block.isUploading)) || 
+                  (block.text && block.text.trim().length > 0)
+                );
                 const isActive = lastPage.some((block) => block.id === activeBlockId);
                 
                 if (!hasContent && !isActive) {
@@ -1110,16 +1643,34 @@ export const ScreenplayEditor = ({
                 }
               }
 
+              const renderDropIndicator = (index) => {
+                if (!dropTarget || dropTarget.index !== index) return null;
+                return (
+                  <div className="screenplay-drop-indicator-wrap" key={`drop-indicator-${index}`}>
+                    <div className="screenplay-drop-indicator-line" />
+                    <div className="screenplay-drop-indicator-badge">
+                      <ImagePlus size={12} color="#050B14" />
+                      <span>Drop image to insert</span>
+                    </div>
+                  </div>
+                );
+              };
+
               return renderablePages.map((pageBlocks, pageIdx) => {
                 const isPageActive = activePageIndex === pageIdx;
                 const pageNumber = pageIdx + (hasTitlePage ? 2 : 1);
+                const isPageDropTarget = dropTarget?.pageNumber === pageNumber;
 
                 return (
                   <div
                     key={pageIdx}
                     id={`screenplay-page-${pageNumber}`}
                     data-page-number={pageNumber}
-                    className={`screenplay-paper-page ${isPageActive ? 'active-page' : ''}`}
+                    className={`screenplay-paper-page ${isPageActive ? 'active-page' : ''} ${isPageDropTarget ? 'drop-target-page' : ''}`}
+                    onDragEnter={handleEditorDragEnter}
+                    onDragLeave={handleEditorDragLeave}
+                    onDragOver={(e) => handlePageEmptyDragOver(e, pageBlocks, pageNumber)}
+                    onDrop={handleDrop}
                   >
                   {/* Page Watermark Header */}
                   <div className="page-header-watermark">
@@ -1135,119 +1686,97 @@ export const ScreenplayEditor = ({
                   {/* Screenplay Structured Block Canvas */}
                   <div
                     className="screenplay-canvas"
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onDrop={async (e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                        const file = e.dataTransfer.files[0];
-                        if (file.type.startsWith('image/')) {
-                          try {
-                            const uploaded = await uploadProjectFile(projectId || 'demo', {
-                              file,
-                              category: 'Scene References',
-                              caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
-                            });
-                            handleInsertImage({
-                              fileId: uploaded.fileId || uploaded._id,
-                              url: uploaded.url,
-                              caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
-                              category: 'Scene References',
-                              alignment: 'center',
-                              width: 70
-                            });
-                          } catch (err) {
-                            console.error('Canvas drop upload failed:', err);
-                          }
-                        }
-                      }
-                    }}
+                    onDragOver={(e) => handlePageEmptyDragOver(e, pageBlocks, pageNumber)}
+                    onDrop={handleDrop}
                   >
                     {pageBlocks.map((block) => {
                       const globalIndex = blocks.findIndex((b) => b.id === block.id);
                       const isFocused = block.id === activeBlockId;
-
-                      if (block.type === 'image') {
-                        return (
-                          <ScreenplayImageBlock
-                            key={block.id}
-                            block={block}
-                            isSelected={activeBlockId === block.id}
-                            onSelect={() => {
-                              setActiveBlockId(block.id);
-                              setSelectedImageBlockId(block.id);
-                            }}
-                            onUpdate={(updates) => handleUpdateImageBlock(block.id, updates)}
-                            onDelete={() => handleDeleteImageBlock(block.id)}
-                            onMoveUp={() => handleMoveImageBlock(block.id, 'up')}
-                            onMoveDown={() => handleMoveImageBlock(block.id, 'down')}
-                            onReplace={() => handleReplaceImage(block.id)}
-                            canMoveUp={globalIndex > 0}
-                            canMoveDown={globalIndex < blocks.length - 1}
-                          />
-                        );
-                      }
-
-                      if (block.type === 'dual') {
-                        return (
-                          <div
-                            key={block.id}
-                            className={`screenplay-block-item block-dual-grid ${isFocused ? 'focused' : ''}`}
-                            onClick={() => setActiveBlockId(block.id)}
-                          >
-                            <div className="dual-column">
-                              <input
-                                type="text"
-                                className="screenplay-block-textarea dual-char-input"
-                                value={block.leftChar}
-                                onChange={(e) => handleDualChange(block.id, 'leftChar', e.target.value)}
-                                placeholder="CHARACTER 1"
-                                onFocus={() => setActiveBlockId(block.id)}
-                                style={{ color: getElementStyle('character', editorMode) }}
-                              />
-                              <textarea
-                                className="screenplay-block-textarea dual-dialogue-input"
-                                value={block.leftDialogue}
-                                onChange={(e) => handleDualChange(block.id, 'leftDialogue', e.target.value)}
-                                placeholder="Left dialogue..."
-                                rows={2}
-                                onFocus={() => setActiveBlockId(block.id)}
-                                style={{ color: getElementStyle('dialogue', editorMode) }}
-                              />
-                            </div>
-                            <div className="dual-column">
-                              <input
-                                type="text"
-                                className="screenplay-block-textarea dual-char-input"
-                                value={block.rightChar}
-                                onChange={(e) => handleDualChange(block.id, 'rightChar', e.target.value)}
-                                placeholder="CHARACTER 2"
-                                onFocus={() => setActiveBlockId(block.id)}
-                                style={{ color: getElementStyle('character', editorMode) }}
-                              />
-                              <textarea
-                                className="screenplay-block-textarea dual-dialogue-input"
-                                value={block.rightDialogue}
-                                onChange={(e) => handleDualChange(block.id, 'rightDialogue', e.target.value)}
-                                placeholder="Right dialogue..."
-                                rows={2}
-                                onFocus={() => setActiveBlockId(block.id)}
-                                style={{ color: getElementStyle('dialogue', editorMode) }}
-                              />
-                            </div>
-                          </div>
-                        );
-                      }
+                      const isIndicatorBefore = dropTarget?.index === globalIndex;
 
                       return (
-                        <div
-                          key={block.id}
-                          className={`screenplay-block-item block-${block.type} ${isFocused ? 'focused' : ''}`}
-                          onClick={() => setActiveBlockId(block.id)}
-                        >
+                        <React.Fragment key={block.id}>
+                          {isIndicatorBefore && renderDropIndicator(globalIndex)}
+
+                          <div
+                            id={`block-wrapper-${block.id}`}
+                            className="screenplay-block-drop-zone"
+                            data-block-id={block.id}
+                            data-global-index={globalIndex}
+                            onDragOver={(e) => handleBlockDragOver(e, block.id, globalIndex, pageNumber)}
+                            onDrop={handleDrop}
+                          >
+                            {block.type === 'image' ? (
+                              <ScreenplayImageBlock
+                                key={block.id}
+                                block={block}
+                                isSelected={activeBlockId === block.id || selectedImageBlockId === block.id}
+                                onSelect={() => {
+                                  setActiveBlockId(block.id);
+                                  setSelectedImageBlockId(block.id);
+                                }}
+                                onUpdate={(updates) => handleUpdateImageBlock(block.id, updates)}
+                                onDelete={() => handleDeleteImageBlock(block.id)}
+                                onMoveUp={() => handleMoveImageBlock(block.id, 'up')}
+                                onMoveDown={() => handleMoveImageBlock(block.id, 'down')}
+                                onReplace={() => handleReplaceImage(block.id)}
+                                onRetry={() => handleRetryUpload(block.id)}
+                                canMoveUp={globalIndex > 0}
+                                canMoveDown={globalIndex < blocks.length - 1}
+                              />
+                            ) : block.type === 'dual' ? (
+                              <div
+                                key={block.id}
+                                className={`screenplay-block-item block-dual-grid ${isFocused ? 'focused' : ''}`}
+                                onClick={() => setActiveBlockId(block.id)}
+                              >
+                                <div className="dual-column">
+                                  <input
+                                    type="text"
+                                    className="screenplay-block-textarea dual-char-input"
+                                    value={block.leftChar}
+                                    onChange={(e) => handleDualChange(block.id, 'leftChar', e.target.value)}
+                                    placeholder="CHARACTER 1"
+                                    onFocus={() => setActiveBlockId(block.id)}
+                                    style={{ color: getElementStyle('character', editorMode) }}
+                                  />
+                                  <textarea
+                                    className="screenplay-block-textarea dual-dialogue-input"
+                                    value={block.leftDialogue}
+                                    onChange={(e) => handleDualChange(block.id, 'leftDialogue', e.target.value)}
+                                    placeholder="Left dialogue..."
+                                    rows={2}
+                                    onFocus={() => setActiveBlockId(block.id)}
+                                    style={{ color: getElementStyle('dialogue', editorMode) }}
+                                  />
+                                </div>
+                                <div className="dual-column">
+                                  <input
+                                    type="text"
+                                    className="screenplay-block-textarea dual-char-input"
+                                    value={block.rightChar}
+                                    onChange={(e) => handleDualChange(block.id, 'rightChar', e.target.value)}
+                                    placeholder="CHARACTER 2"
+                                    onFocus={() => setActiveBlockId(block.id)}
+                                    style={{ color: getElementStyle('character', editorMode) }}
+                                  />
+                                  <textarea
+                                    className="screenplay-block-textarea dual-dialogue-input"
+                                    value={block.rightDialogue}
+                                    onChange={(e) => handleDualChange(block.id, 'rightDialogue', e.target.value)}
+                                    placeholder="Right dialogue..."
+                                    rows={2}
+                                    onFocus={() => setActiveBlockId(block.id)}
+                                    style={{ color: getElementStyle('dialogue', editorMode) }}
+                                  />
+                                </div>
+                              </div>
+                            ) : (
+                              <div
+                                key={block.id}
+                                className={`screenplay-block-item block-${block.type} ${isFocused ? 'focused' : ''}`}
+                                onClick={() => setActiveBlockId(block.id)}
+                              >
                           {(() => {
                             const isAutoGrowBlock = block.type === 'action' || block.type === 'text';
 
@@ -1366,8 +1895,28 @@ export const ScreenplayEditor = ({
                             </div>
                           )}
                         </div>
-                      );
+                      )}
+                    </div>
+                  </React.Fragment>
+                );
                     })}
+
+                    {/* Trailing drop indicator if target is immediately after last block of this page */}
+                    {(() => {
+                      if (!dropTarget) return null;
+                      const lastBlock = pageBlocks[pageBlocks.length - 1];
+                      if (!lastBlock) {
+                        if (dropTarget.pageNumber === pageNumber) {
+                          return renderDropIndicator(dropTarget.index);
+                        }
+                        return null;
+                      }
+                      const lastGlobalIdx = blocks.findIndex((b) => b.id === lastBlock.id);
+                      if (dropTarget.index === lastGlobalIdx + 1 && dropTarget.pageNumber === pageNumber) {
+                        return renderDropIndicator(dropTarget.index);
+                      }
+                      return null;
+                    })()}
                   </div>
                 </div>
               );
@@ -1538,6 +2087,42 @@ export const ScreenplayEditor = ({
         projectId={projectId || 'demo'}
         onInsertImage={handleInsertImage}
       />
+
+      {/* Drag & Drop Upload Notification Toast */}
+      {uploadToast && (
+        <div
+          className={`screenplay-upload-toast ${uploadToast.type}`}
+          style={{
+            position: 'fixed',
+            bottom: '48px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '10px 18px',
+            borderRadius: '10px',
+            background: uploadToast.type === 'error' ? 'rgba(239, 68, 68, 0.95)' : 'rgba(10, 20, 36, 0.95)',
+            border: uploadToast.type === 'error' ? '1px solid #EF4444' : '1px solid #00E5FF',
+            color: '#FFFFFF',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            animation: 'floatToolbarIn 0.2s ease-out'
+          }}
+        >
+          {uploadToast.type === 'error' ? <AlertTriangle size={16} color="#EF4444" /> : <Info size={16} color="#00E5FF" />}
+          <span>{uploadToast.text}</span>
+          <button
+            type="button"
+            onClick={() => setUploadToast(null)}
+            style={{ background: 'none', border: 'none', color: '#FFFFFF', cursor: 'pointer', padding: 0, marginLeft: '8px' }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </div>
   );
 };

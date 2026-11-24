@@ -398,6 +398,25 @@ export const FilesPage = () => {
                       <div
                         key={file.fileId || file._id}
                         className="file-master-card"
+                        draggable={isImg}
+                        onDragStart={(e) => {
+                          if (isImg) {
+                            e.dataTransfer.setData(
+                              'application/json',
+                              JSON.stringify({
+                                type: 'se_project_file',
+                                file: {
+                                  fileId: file.fileId || file._id,
+                                  url: file.url,
+                                  caption: file.caption || file.originalName,
+                                  description: file.description || '',
+                                  category: file.category || 'Scene References'
+                                }
+                              })
+                            );
+                            e.dataTransfer.effectAllowed = 'copy';
+                          }
+                        }}
                         onClick={() => setPreviewFile(file)}
                       >
                         {/* Thumbnail View */}

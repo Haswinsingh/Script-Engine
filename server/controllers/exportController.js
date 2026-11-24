@@ -115,11 +115,13 @@ function generateScreenplayPDFBuffer({ title, content, titlePage }) {
       const match = trimmed.match(/\[\[INLINE_IMAGE:(\{.*?\})\]\]/);
       let imgCaption = 'VISUAL REFERENCE';
       let imgCategory = 'Scene Reference';
+      let imgDescription = '';
       if (match) {
         try {
           const parsed = JSON.parse(match[1]);
           if (parsed.caption) imgCaption = parsed.caption.toUpperCase();
           if (parsed.category) imgCategory = parsed.category;
+          if (parsed.description) imgDescription = parsed.description;
         } catch (e) {}
       }
 
@@ -132,7 +134,19 @@ function generateScreenplayPDFBuffer({ title, content, titlePage }) {
       const bannerText = `[ VISUAL REFERENCE: ${imgCaption} (${imgCategory}) ]`;
       const bannerX = Math.max(108, Math.round((612 - bannerText.length * 7.2) / 2));
       currentPageStream.push({ font: '/F2', fontSize: 10, x: bannerX, y: currentY, text: escapePDF(bannerText) });
-      currentY -= LINE_HEIGHT * 2;
+
+      if (imgDescription) {
+        currentY -= LINE_HEIGHT;
+        const wrappedDesc = wrapText(imgDescription, 55);
+        wrappedDesc.forEach((dLine) => {
+          if (currentY < MARGIN_BOTTOM) flushPage();
+          const dX = Math.max(108, Math.round((612 - dLine.length * 6.5) / 2));
+          currentPageStream.push({ font: '/F1', fontSize: 9, x: dX, y: currentY, text: escapePDF(dLine) });
+          currentY -= LINE_HEIGHT;
+        });
+      }
+
+      currentY -= LINE_HEIGHT;
       continue;
     }
 

@@ -7,7 +7,8 @@ import { ScreenplayEditor } from '../components/editor/ScreenplayEditor';
 import { SceneTreeNav } from '../components/editor/SceneTreeNav';
 import { useProject } from '../context/ProjectContext';
 import { useSidebar } from '../context/SidebarContext';
-import { ListFilter, Sparkles, ListTree } from 'lucide-react';
+import { ListFilter, Sparkles, ListTree, Folder } from 'lucide-react';
+import { ProjectFilesDrawer } from '../components/editor/ProjectFilesDrawer';
 
 export const EditorPage = ({ onReplayIntro }) => {
   const { projectId } = useParams();
@@ -16,6 +17,7 @@ export const EditorPage = ({ onReplayIntro }) => {
   const targetPageParam = searchParams.get('page');
   const { activeProject, scriptContent, setScriptContent, updateTitlePage, saveStatus, scenes, loadProjectData } = useProject();
   const [showSceneTree, setShowSceneTree] = useState(false);
+  const [showFilesDrawer, setShowFilesDrawer] = useState(false);
   const [showAIToast, setShowAIToast] = useState(false);
   const [editorMode, setEditorMode] = useState(() => localStorage.getItem('screenplayEditorMode') || 'professional');
   const { setIsEditorSidebarOpen } = useSidebar();
@@ -118,6 +120,15 @@ export const EditorPage = ({ onReplayIntro }) => {
             </div>
 
             <button
+              onClick={() => setShowFilesDrawer(!showFilesDrawer)}
+              className={`control-btn ${showFilesDrawer ? 'active' : ''}`}
+              title="Open Project Files & Media Drawer (Drag & Drop Images directly into script)"
+            >
+              <Folder size={14} color="#00E5FF" />
+              <span>Project Files</span>
+            </button>
+
+            <button
               onClick={() => {
                 setShowAIToast(true);
                 setTimeout(() => setShowAIToast(false), 4000);
@@ -139,6 +150,14 @@ export const EditorPage = ({ onReplayIntro }) => {
             saveStatus={saveStatus}
             onExport={handleExport}
             editorMode={editorMode}
+            projectId={projectId || activeProject?._id}
+            onOpenFilesDrawer={() => setShowFilesDrawer(true)}
+          />
+
+          {/* Project Files Drawer for direct drag & drop */}
+          <ProjectFilesDrawer
+            isOpen={showFilesDrawer}
+            onClose={() => setShowFilesDrawer(false)}
             projectId={projectId || activeProject?._id}
           />
         </main>
